@@ -107,7 +107,24 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
       return end(r && typeof r === "object" ? r : {ok: false, error: "답이 없음"}, r && r.ok ? "answered" : r && r.budget ? "blocked" : "failed");
     }
 
-    const bump = () => { R.version++; const w = R.waiters; R.waiters = []; for (const x of w) x(); };
+    let replay, replayRound, queued = false, done = false;
+    function recordWatch() {
+      if (!R.watch || !O.replayRoot || !rules?.replay || R.status === "lobby" || queued) return;
+      if (replayRound !== R.round) { replay = null; done = false; replayRound = R.round; }
+      if (done) return;
+      queued = true;
+      queueMicrotask(() => {
+        queued = false;
+        if (R.status === "lobby" || !rooms.has(code)) return;
+        try {
+          replay ??= require("./watch_replays").openReplay(O.replayRoot, code, R.round, rules.replay.ignoreFields);
+          const phase = R.phase ? {name: R.phase.name, left: left()} : null;
+          replay.capture(rules.watch(R.api), R.status, R.result, phase);
+          done = R.status === "over";
+        } catch (e) { log("관전 기록 저장 오류 — " + e.message); }
+      });
+    }
+    const bump = () => { recordWatch(); R.version++; const w = R.waiters; R.waiters = []; for (const x of w) x(); };
     // Game code runs inside guard: a broken rule is reported with its place, shown on every screen, and never kills the host.
     const guard = (what, fn) => {
       try { return fn(); }
@@ -560,6 +577,7 @@ if (require.main === module) {
     });
     const limitCalls = opt("limitcalls", null);
     const host = createHost({WebEngine: W, rules, data, log, opts: {name, timeScale: opt("timescale", 1), seed: opt("seed", null), hold: opt("hold", 10), away: opt("away", 4), lobbyGrace: opt("lobbygrace", 20),
+      replayRoot: word("records", "0") === "1" ? path.join(__dirname, "..", "logs", "replays", path.basename(proj)) : null,
       emptyClose: opt("emptyclose", 300), aiMode: ["on", "fake", "fail"].includes(word("ai", "off")) ? word("ai", "off") : "off", aiSend, aiLog: row => say({aiLog: row}),
       limitCalls: Number.isFinite(limitCalls) && limitCalls >= 0 ? limitCalls : null, record: word("records", "0") === "1" ? line => { say({record: line}); return true; } : null}});
     process.on("unhandledRejection", err => log(`규칙의 기다리던 일에서 오류 — ${err && err.message || err}`));      // a game's broken async code must not end every room

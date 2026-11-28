@@ -14,6 +14,8 @@ When either process stops, every room is gone (nothing is saved)."""
 from __future__ import annotations
 
 import json
+import gzip
+import re
 import mimetypes
 import os
 import shutil
@@ -242,6 +244,20 @@ def make_handler(game: Path, host: Host):
             path, q = unquote(u.path), parse_qs(u.query)
             if path in ("/", "/play"):
                 return self.file(ROOT / "editor" / "play.html", page=True)
+            if path == "/replays" or path.startswith("/replays/"):
+                if not host.local:
+                    return self.json({"error": "이 컴퓨터에서만 열 수 있습니다."}, 404)
+                folder = ROOT / "logs" / "replays" / game.name
+                if path == "/replays":
+                    items = [json.loads(p.read_text(encoding="utf-8")) for p in folder.glob("*/manifest.json")]
+                    return self.json(sorted(items, key=lambda item: item["ended"], reverse=True))
+                match = re.fullmatch(r"/replays/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/(0|[1-9][0-9]{0,5})", path)
+                if match:
+                    record = folder / match[1]
+                    frame = record / (match[2] + ".json.gz")
+                    if (record / "manifest.json").is_file() and frame.is_file():
+                        return self.send(gzip.decompress(frame.read_bytes()), "application/json; charset=utf-8")
+                return self.json({"error": "저장된 장면을 찾을 수 없습니다."}, 404)
             if path == "/roomtest" and TEST_PAGE:
                 return self.file(ROOT / "editor" / "roomtest.html")
             if path.startswith("/runtime/") and ".." not in path and path.count("/") == 2 and path.endswith((".js", ".json")):

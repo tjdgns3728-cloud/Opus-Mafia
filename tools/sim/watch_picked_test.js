@@ -61,6 +61,7 @@ const btns=h=>[...h.matchAll(/<button([^>]*data-do="action-group"[^>]*)>([\s\S]*
  {const ids=[...new Set([...h.matchAll(/data-do="person"[^>]*data-id="([^"]+)"|data-id="([^"]+)"[^>]*data-do="person"/g)].map(m=>m[1]||m[2]))];const hit=ids.filter(id=>w.views[id]);ok(hit.length===8,'왼쪽 이름 단추 '+ids.length+'개 중 '+hit.length+'개가 그 플레이어의 화면으로 이어짐');}
  const plain={watching:false,status:'play',view:C.view(s,s.players[0].id)};ok(u.watchPick(plain)===plain&&u.watchAll===null,'관전이 아닌 방은 그대로');}
 // 5-1. 밤(모두 각자 집)에도 왼쪽 목록에 모든 플레이어가 있어 넘어갈 수 있음(2026-11-28 76JT 확인: 밤엔 '나' 하나만 남았음)
+{const s=fresh(),before=JSON.stringify(s.players);T.ROOM.watch({state:s});ok(JSON.stringify(s.players)===before,'관전 장면을 저장해도 실제 참가자의 목격 수첩은 그대로');}
 {const s=fresh();s.day=1;s.turn=1;C.nextTurn(s);S.nextChapter?.(s);s.stage='plan';const w=T.ROOM.watch({state:s}),u=ui(null);const m=u.watchPick({watching:true,status:'play',room:'K7QM',watchers:1,view:w});u.now=m;const h=u.play(m.view);
  const ids=[...new Set([...h.matchAll(/data-do="person"[^>]*data-id="([^"]+)"|data-id="([^"]+)"[^>]*data-do="person"/g)].map(x=>x[1]||x[2]))].filter(id=>w.views[id]);ok(ids.length===8,'밤 관전: 왼쪽 이름 단추 '+ids.length+'개가 플레이어 화면으로 이어짐');
  const plain=ui(m.view);const ph=plain.play(m.view);const pids=[...new Set([...ph.matchAll(/data-do="person"[^>]*data-id="([^"]+)"|data-id="([^"]+)"[^>]*data-do="person"/g)].map(x=>x[1]||x[2]))];ok(pids.length<8,'판을 하는 사람 화면은 그대로(밤엔 보이는 사람만, '+pids.length+'명)');}

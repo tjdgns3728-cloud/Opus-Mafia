@@ -295,3 +295,26 @@ nav button{min-height:40px;font-size:12px}
 /* 2026-11-28 고른 단추 강조: 사용자 "누르면 색깔이나 강조 표시를 바꿔서 어떤 행동을 선택했는지 직관적으로" */
 #noir button.picked,#noir button.picked:disabled,#noir button[aria-pressed="true"],.night-move button.picked,.night-move button.picked:disabled,.action-deck .choice-row button.picked,.action-deck .choice-row button.picked:disabled{background:linear-gradient(#e6c870,#b98f32);color:#1d1508;border-color:#f5dc8e;opacity:1;font-weight:700;box-shadow:0 0 0 2px rgba(245,220,142,.5),0 0 12px rgba(245,220,142,.35)}
 .watch-label{color:#e6c870}.watch-label b{color:#fff}
+.replay-link,.replay-entry,.replay-bar a{color:#ecd3a0;text-decoration:underline;text-underline-offset:3px}
+.replay-link{display:inline-block;align-self:center;padding:8px 12px}
+.replay-list{max-height:90dvh;overflow:auto}
+.replay-list h1{font-size:30px}
+.replay-entry{display:block;text-align:left;margin:9px 0;padding:12px 16px;border:1px solid var(--line);border-radius:4px;text-decoration:none}
+.replay-entry:hover,.replay-entry:focus{border-color:var(--gold)}
+.replay-entry small{display:block;margin-top:4px}
+.replay-list:has(.replay-table[open]){width:min(960px,95vw);max-width:95vw}
+.replay-table{text-align:left;margin:6px 0 16px}
+.replay-table summary{cursor:pointer;color:var(--paper)}
+.replay-table>div{overflow:auto}
+.replay-table table{width:100%;border-collapse:collapse;line-height:1.5}
+.replay-table :is(td,th){border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.replay-table th small{display:block;white-space:nowrap}
+.replay-table a{color:var(--gold)}
+#noir.replay-mode .replay-bar{position:relative;z-index:1100;height:auto;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 12px}
+.replay-bar nav,.replay-bar label{display:flex;gap:5px;align-items:center}
+.replay-bar input{width:clamp(60px,12vw,180px)}
+.replay-bar button{min-height:32px}
+#noir.replay-mode:has(.layout){display:flex;flex-direction:column}
+#noir.replay-mode .layout{flex:1;min-height:0}
+#noir.replay-mode .ending,#noir.replay-mode .overlay{top:48px}
+@media(max-width:720px){#noir.replay-mode .replay-bar{font-size:12px;gap:4px}.replay-bar button{padding:3px 7px}}
