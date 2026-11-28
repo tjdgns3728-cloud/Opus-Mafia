@@ -13,21 +13,21 @@ const clues=a=>+(a?.label.match(/단서 (\d+)개/)||[])[1];const lastRoll=(s,p)=
 // 1. 아이는 방향만 말하고, 출처마다 다른 조각으로 남는다
 {const s=game();s.scenario.spots=['chapel','cart'];s.scenario.rumor={...s.scenario.rumor,chapel:true,child:'chapel'};const p=s.players.find(p=>p.team==='town');s.day=1;s.turn=1;/* 아이는 첫날에 나온다 */p.location='home';S.arrival(s,p);/* 2026-11-23: NPC 말은 묻는 작은 행동 때만 */S.askNpc(s,p,'child');
  ok(/교회 쪽으로 갔다/.test(mine(s,p))&&!/종탑 밑에서|뭔가를 묻는/.test(mine(s,p)),'아이는 "교회 쪽으로 갔다"까지만 말함(종탑 밑이라고 집지 않음)');
- ok(p.npcHeard.includes('lead:chapel:child'),'아이의 말은 "lead:chapel:child" 조각');}
+ p.location='chapel';ok(p.npcHeard.includes('direction:chapel:child')&&!opt(s,p,'chapel'),'아이가 본 방향만으로 종탑이 드러나지 않음');}
 
 // 2. 찾기는 큰 행동, 관찰 판정: 단서 하나 +2·둘 +4, 삽 +3, 다시 해도 같은 판정
 {const s=game();s.scenario.spots=['chapel','cart'];s.scenario.bombs.forEach((b,i)=>b.where=["chapel","cart"][i%2]);const p=s.players.find(p=>p.team==='town'),m=s.players.find(p=>p.team==='mafia');p.location=m.location='chapel';
  ok(!opt(s,p,'chapel'),'조각이 없으면 찾기가 없음');
- p.npcHeard=['lead:chapel:child'];ok(!opt(s,p,'chapel','small')&&!!opt(s,p,'chapel'),'작은 행동이 아니라 큰 행동으로 나옴');ok(clues(opt(s,p,'chapel'))===1&&/관찰 난이도 16/.test(opt(s,p,'chapel').label)&&!/%/.test(opt(s,p,'chapel').label),'조각 하나: "관찰 난이도 16 · 단서 1개"(확률 % 없음)');
- p.npcHeard.push('lead:chapel');ok(clues(opt(s,p,'chapel'))===2,'서로 다른 출처의 조각 둘(아이·종지기): 단서 2개');
+ p.npcHeard=['lead:chapel:desk'];ok(!opt(s,p,'chapel','small')&&!!opt(s,p,'chapel'),'작은 행동이 아니라 큰 행동으로 나옴');ok(clues(opt(s,p,'chapel'))===1&&/관찰 난이도 16/.test(opt(s,p,'chapel').label)&&!/%/.test(opt(s,p,'chapel').label),'조각 하나: "관찰 난이도 16 · 단서 1개"(확률 % 없음)');
+ p.npcHeard.push('lead:chapel');ok(clues(opt(s,p,'chapel'))===2,'서로 다른 출처의 조각 둘(서랍·종지기): 단서 2개');
  p.items.shovel=1;p.stats.observe=2;
- m.npcHeard=['lead:chapel:child'];ok(!opt(s,m,'chapel'),'마피아에게는 나오지 않음(숨긴 곳을 앎)');
+ m.npcHeard=['lead:chapel:desk'];ok(!opt(s,m,'chapel'),'마피아에게는 나오지 않음(숨긴 곳을 앎)');
  S.resolve(s,p,opt(s,p,'chapel'),()=>0.01);{const r=lastRoll(s,p);ok(r&&r.total===1+2+4+3&&r.terms.some(t=>t.label==='삽'&&t.value===3)&&!r.success,'주사위 1 + 관찰 2 + 단서 4 + 삽 3 = 10 < 16 → 실패');}ok(/이번에는 찾지 못했습니다/.test(mine(s,p))&&!p.storyKnown.some(k=>k.startsWith('cache:')),'판정에 실패하면 못 찾음');
  ok(!opt(s,p,'chapel'),'같은 때에는 다시 할 수 없음');s.epoch++;ok(clues(opt(s,p,'chapel'))===2,'다음 때 다시 할 수 있고, 단서 수는 그대로(2개)');
  S.resolve(s,p,opt(s,p,'chapel'),()=>0.99);ok(p.storyKnown.some(k=>k.startsWith('cache:'))&&/폭약 \d개입니다/.test(mine(s,p)),'주사위 10 + 관찰 2 + 단서 4 + 삽 3 = 19 ≥ 16 → 찾음');}
 
 // 3. 판정에 실패하면 비어 있는 곳도 같은 글이라 비었는지 알 수 없다(성공하면 비었음을 앎: dynamite_dice_test)
-{const s=game();s.scenario.spots=['barrel','medbox'];s.scenario.bombs.forEach((b,i)=>b.where=["spot:barrel","spot:medbox"][i%2]);const p=s.players.find(p=>p.team==='town');p.location='chapel';p.npcHeard=['lead:chapel','lead:chapel:child'];
+{const s=game();s.scenario.spots=['barrel','medbox'];s.scenario.bombs.forEach((b,i)=>b.where=["spot:barrel","spot:medbox"][i%2]);const p=s.players.find(p=>p.team==='town');p.location='chapel';p.npcHeard=['lead:chapel','lead:chapel:desk'];
  S.resolve(s,p,opt(s,p,'chapel'),()=>0.01);ok(/이번에는 찾지 못했습니다/.test(mine(s,p))&&!p.known.some(k=>/비어 있|파낸 자국/.test(String(k.text))),'폭약이 없는 곳에서 판정에 실패하면 "이번에는 찾지 못했습니다"(비었는지 모름)');}
 
 // 4. 광차의 어둠은 손전등이 없앰(dynamite_dice_test), 삽은 갱도 입구 도구 창고에서 작은 행동으로

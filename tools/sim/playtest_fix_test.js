@@ -9,7 +9,7 @@ const ok=(c,m)=>{console.log((c?'통과 ':'실패 ')+m);if(!c)process.exitCode=1
 let x=11;const rng=()=>{x=(x*16807)%2147483647;return x/2147483647;};
 const fresh=()=>{const s=C.create(['가람','나래','다온','라희','마루','바다','사랑','아라'].map((n,i)=>({id:'p'+i,name:n,bot:true})),rng);S.start(s);S.afterGathering?.(s);s.day=2;s.turn=0;s.stage='plan';for(const p of s.players){p.location='hall';p.hidden=false;p.used={big:false,small:false};}return s;};
 // 1. 첫 회관 대화: 잡담, 판단 원칙은 큰 행동 지시문에만
-ok(src10.includes('사람들이 처음 회관에 모인 자리다')&&src10.includes('잡담을 한다'),'첫 회관 AI 지시문은 잡담하는 자리');
+ok(src10.includes('사람들이 처음 회관에 모인 자리다')&&src10.includes('할 말이 없으면 말 칸을 비운다'),'첫 회관에서 물어보거나 말을 하지 않을 수 있음');
 ok(!src10.includes('NoirMinds.principles')&&src10.split('defeatsFor(s,p)').length-1>=4,'AI 지시문에는 공통 판단 원칙 대신 그 자리가 받은 패배기록(2026-11-19 사용자: 각자의 독자성)');
 ok(!/RULE_FACTS|숨긴 폭약의 자리는 처음에 마피아만 안다/.test(src10),'AI 지시문에 폭약 행동을 가르치는 글을 넣지 않음(사용자: 지시 대신 패배기록으로)');
 {const s=fresh(),p=s.players[0];const line=T.cannedTalk(s,p,'hall');ok(line&&!/가 보겠습니다|남아 사람들 이야기/.test(line)&&p.intendPlace,'AI 끈 컴퓨터 자리의 첫 회관 말은 잡담(갈 곳은 따로 정해 둠): '+line);}

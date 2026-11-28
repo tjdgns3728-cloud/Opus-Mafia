@@ -5,7 +5,7 @@ const stage={hazard:'긴급 대응 · 15초 안에 고르기',gathering:'회관 
 const GLOSSARY={
  '해먼드':'시장 클라이드 해먼드. 리스가 죽은 뒤 모두 앞에서 따지고 표로 정하자고 했습니다.',
  '시장':'블랙 리지의 시장 해먼드입니다. 회관 재판을 이끕니다.',
- '도일':'노조 대표 프랭크 도일. 광부들의 얼굴이며 갱도를 관리합니다.',
+ '도일':'노조 대표입니다. 마피아 편으로 넘어간 도일은 대부의 지시로 다음 낮의 첫 방문자가 자신을 영입하려 했다고 거짓말할 수 있습니다.',
  '리스':'숨진 보안관 월트 리스. 첫날 전날 밤 얼굴을 가린 자들에게 맞서다 숨졌습니다.',
  '간호사':'진료소를 지키는 간호사입니다. 다친 사람을 돌봅니다.',
  '광부':'갱도에서 일하는 사람들입니다. 갱도가 닫히면 품삯이 끊깁니다.',
@@ -36,7 +36,7 @@ const KIND_NAME={npc:'인물',item:'물건',clue:'단서'},KIND_TEXT={npc:'마�
 /* 2026-11-24 다시 설계 2단계(사용자 "2단계도 만들어 주세요"): 비슷한 행동은 묶음 버튼 하나로. NPC·현장 일은 관련 있는 셋까지(제안값) */
 const GROUP_NAME={'group:look':'살펴보기','group:conceal':'감추기','group:person':'사람에게 하는 일','group:scene':'인물·현장'},GROUP_TIP={'group:look':'주변 보기·현장 수색·사람 조사처럼 무언가를 알아내는 작은 행동입니다. 실패해도 무언가는 수첩에 남습니다.','group:conceal':'엄폐물 뒤에 몸을 숨기거나, 얼굴을 가리거나 다른 사람처럼 꾸미거나, 내 흔적을 감춥니다.','group:person':'같은 곳의 사람에게 하는 일입니다. 작은 행동은 지혈·붙잡아 고발하기, 큰 행동은 추적·곁에서 지키기·건네기·치료·구금·살리기.','group:scene':'NPC와 이 장소에서 벌어진 일에 하는 행동입니다. 같은 행동은 한 번만 보이고, 고른 뒤 대상을 고릅니다.'}/* 2026-11-25 사용자 "끌어드리기는 하나의 행동만 보여야죠": 셋까지(SCENE_MAX) 자르기를 없앰 — 같은 행동을 한 종류로 묶어 숨는 행동이 없게 */;
 function groupOf(a){if(a.type==='scene'){if(a.verb==='attackNpc')return 'attack';if(['inspectArtifact','searchHouse'].includes(a.verb)||String(a.sceneKey||'').startsWith('search:'))return 'group:look';if(['erase','hideMark'].includes(a.sceneKey))return 'group:conceal';return 'group:scene';}if(['observe','evidence','investigate'].includes(a.type))return 'group:look';if(['disguise','cover','uncover','hide','unhide'].includes(a.type))return 'group:conceal';if(['track','guardPlayer','give','jail','heal','revive','recruit','persuade','bandage','seize'].includes(a.type))return 'group:person';return a.type;}
-/* 인물·현장에서 먼저 보일 것: 내 편의 목표에 이어진 일 > 단서·물건 > 다른 편 목표의 일 > NPC 돌보기·묻기 > 그 밖의 사건 */const MAFIA_GOAL=['threaten','recruitNpc','arm','bury','cart','threatNpc','pressureNpc','silenceChild','forge','forgeExtra','postExtra','burnArtifact'],TOWN_GOAL=['disarm','secure','protect','disclose','persuadeDoyle','giveNotebook','guardNpc'];function sceneRank(a,team){const k=a.verb||a.sceneKey||'',mine=team==='mafia'?MAFIA_GOAL:TOWN_GOAL,i=mine.indexOf(k);if(i>=0)return i;if(['takeArtifact','reesePapers','take','giveArtifact','takeShovel'].includes(k)||String(a.sceneKey||'').startsWith('search:'))return 100;if(MAFIA_GOAL.includes(k)||TOWN_GOAL.includes(k))return 200;if(['askNpc','healNpc','escortNpc','bandageNpc'].includes(k))return 300;return 400;}
+/* 인물·현장에서 먼저 보일 것: 내 편의 목표에 이어진 일 > 단서·물건 > 다른 편 목표의 일 > NPC 돌보기·묻기 > 그 밖의 사건 */const MAFIA_GOAL=['threaten','recruitNpc','orderDoyle','arm','bury','cart','threatNpc','pressureNpc','silenceChild','forge','forgeExtra','postExtra','burnArtifact'],TOWN_GOAL=['disarm','secure','protect','disclose','persuadeDoyle','giveNotebook','guardNpc'];function sceneRank(a,team){const k=a.verb||a.sceneKey||'',mine=team==='mafia'?MAFIA_GOAL:TOWN_GOAL,i=mine.indexOf(k);if(i>=0)return i;if(['takeArtifact','reesePapers','take','giveArtifact','takeShovel'].includes(k)||String(a.sceneKey||'').startsWith('search:'))return 100;if(MAFIA_GOAL.includes(k)||TOWN_GOAL.includes(k))return 200;if(['askNpc','healNpc','escortNpc','bandageNpc'].includes(k))return 300;return 400;}
 /* 2026-11-25 사용자: "끌어드리기는 하나의 행동만 보여야죠", "협박하기 클릭하고 거기서 어떤 대상으로 협박할건지 선택하게 해야죠" — 대상(NPC·사람·물건·집)만 다른 장면 행동은 한 종류로 보이고, 고른 뒤 대상 칸에서 고른다. [종류 이름, 대상 이름이 없는 공통 설명, {칸: 칸 물음}] */
 const SCENE_KINDS={askNpc:['묻기','이 자리의 NPC에게 아는 것을 묻습니다.',{}],recruitNpc:['끌어들이기','이 자리의 NPC를 마피아 편으로 끌어들입니다(판정).',{}],threatNpc:['협박하기','이 자리의 NPC를 협박합니다.',{}],bandageNpc:['지혈하기','피 흘리는 NPC의 피를 멎게 합니다.',{}],healNpc:['치료하기','다친 NPC를 치료제로 치료합니다.',{}],guardNpc:['곁에서 지키기','NPC 곁을 따라다니며 지킵니다.',{}],escortNpc:['진료소로 부축하기','다친 NPC를 진료소로 데려갑니다.',{}],giveArtifact:['건네기','가진 물건을 다른 사람에게 건넵니다.',{artifact:'무엇을 건넵니까?',target:'누구에게 건넵니까?'}],giveNotebook:['리스의 수첩 건네기','리스의 수첩을 다른 사람에게 건넵니다.',{target:'누구에게 건넵니까?'}],takeArtifact:['챙기기','이 자리에 남겨진 물건을 챙깁니다.',{artifact:'무엇을 챙깁니까?'}],burnArtifact:['태우기','보관한 종이를 태웁니다.',{artifact:'무엇을 태웁니까?'}],postExtra:['호외 붙이기','작성한 호외를 회관 벽에 붙입니다.',{artifact:'무엇을 붙입니까?'}],forgeExtra:['호외 쓰기','한 사람을 지목하는 호외를 씁니다.',{target:'누구를 지목합니까?'}],searchHouse:['집 살피기','집 안에 남은 물건을 살핍니다.',{}],pickHouse:['빈집 자물쇠 따기','빈집의 자물쇠를 땁니다(은신 판정).',{}],buyItem:['사기','상인에게 물건을 삽니다.',{item:'무엇을 삽니까?'}],introduceMerchant:['상인에게 소개하기','상인이 믿는 당신이 다른 사람을 상인에게 소개합니다.',{target:'누구를 소개합니까?'}],takeWill:['유언 집어들기','죽은 사람이 남긴 유언을 집어 듭니다.',{target:'누구의 유언입니까?'}]},SCENE_PICK_KEYS=['npc','target','artifact','house','item'],PICK_KEYS=['target','place','weapon','request','item','trace','mode','npc','artifact','house'];
 function sceneVerb(a){return a.verb||String(a.sceneKey||'').split(':')[0];}
@@ -280,7 +280,7 @@ class UI extends WebEngine.Component{
    default: return '';
   }
  }
- right(v){const p=v.me;if(this.tab==='story')return this.storyShelf(v);if(this.tab==='notes')return `<h3>내가 아는 기록</h3><p class="muted">최근 기록이 위에 있습니다.</p>${p.known.some(k=>k.kind==='observed'&&k.text?.endsWith('에게 다가가 낮은 목소리로 무언가를 권합니다.'))?'<p>옛 목격 기록의 “낮은 목소리로 무언가를 권합니다”는 마피아 전용 행동인 끌어들이기 시도를 뜻합니다.</p>':''}<div class="facts">${p.known.map((k,i)=>[k,i]).reverse().map(([k,i])=>`<article><small>기록 ${i+1} · ${E(k.time)} · ${E(k.source)} · ${k.kind==='claim'?'전해 들은 주장':'확인한 기록'}${k.time===`${v.day}일째 ${v.turn===2?'밤':'낮'}`?' · 새 기록':''}</small><p>${this.richText(k.text)}</p>${p.hp>0&&!(v.turn===2&&p.team==='town')?`<button data-do="share" data-id="${E(k.id)}">기록 ${i+1} 대화로 전하기</button>`:''}</article>`).join('')}</div>`;if(this.tab==='press')return this.pressShelf(v);if(this.tab==='bag')return `<h3>소지품</h3><p>소지금 <b>${p.money??0}</b></p>${Object.entries(p.items).filter(([id,n])=>Number(n)>0).map(([id,n])=>`<div class="item"><span>${C.weapons[id]?.name||({dynamite:'폭약',bandage:'붕대',medicine:'치료제',ammo:'탄약',camera:'사진기',notebook:'리스의 수첩',vest:'방탄복',morphine:'군용 모르핀',lockpick:'자물쇠 따개',flashlight:'손전등',shovel:'삽'})[id]||id}</span><b>${n}</b>${ITEM_DESC[id]?`<small class="item-desc">${ITEM_DESC[id]}</small>`:''}</div>`).join('')}`;
+ right(v){const p=v.me;if(this.tab==='story')return this.storyShelf(v);if(this.tab==='notes')return `<h3>내가 아는 기록</h3><p class="muted">최근 기록이 위에 있습니다.</p>${p.known.some(k=>k.kind==='observed'&&k.text?.endsWith('에게 다가가 낮은 목소리로 무언가를 권합니다.'))?'<p>옛 목격 기록의 “낮은 목소리로 무언가를 권합니다”는 마피아 전용 행동인 끌어들이기 시도를 뜻합니다.</p>':''}<div class="facts">${p.known.map((k,i)=>[k,i]).reverse().map(([k,i])=>`<article><small>기록 ${i+1} · ${E(k.time)} · ${E(k.source)}${k.via?.length>1?' · 전달 순서 '+E(k.via.join(' → ')):''} · ${k.kind==='claim'?'전해 들은 주장':'확인한 기록'}${k.time===`${v.day}일째 ${v.turn===2?'밤':'낮'}`?' · 새 기록':''}</small><p>${this.richText(k.text)}</p>${p.hp>0&&!(v.turn===2&&p.team==='town')?`<button data-do="share" data-id="${E(k.id)}">기록 ${i+1} 대화로 전하기</button>`:''}</article>`).join('')}</div>`;if(this.tab==='press')return this.pressShelf(v);if(this.tab==='bag')return `<h3>소지품</h3><p>소지금 <b>${p.money??0}</b></p>${Object.entries(p.items).filter(([id,n])=>Number(n)>0).map(([id,n])=>`<div class="item"><span>${C.weapons[id]?.name||({dynamite:'폭약',bandage:'붕대',medicine:'치료제',ammo:'탄약',camera:'사진기',notebook:'리스의 수첩',vest:'방탄복',morphine:'군용 모르핀',lockpick:'자물쇠 따개',flashlight:'손전등',shovel:'삽'})[id]||id}</span><b>${n}</b>${ITEM_DESC[id]?`<small class="item-desc">${ITEM_DESC[id]}</small>`:''}</div>`).join('')}`;
  if(this.tab==='will')return `<h3>남길 유언</h3><textarea id="will" maxlength="500" rows="8">${E(this.will??p.will)}</textarea><button data-do="save-will">유언 저장</button><p class="muted">살아 있을 때는 나에게만 보입니다.</p>`;
  if(this.tab==='rules'){
   const help=v.stage==='opening'?'':this.phaseHelp(v),cases=v.plans?.type==='file'||v.cases?.length;
@@ -364,6 +364,25 @@ function screenFields(html){const out=[],get=k=>{let f=out.find(x=>x.key===k);if
 function screenMatch(options,picks){for(const p of picks){const hit=options.find(o=>screenNorm(o.name)===p);if(hit)return hit;}
  for(const p of picks){const hit=options.find(o=>{const n=screenNorm(o.name);return n&&(p.startsWith(n+' ·')||p.startsWith(n+' —')||p.startsWith(n+' ('));});if(hit)return hit;}
  for(const p of picks){if(p.length<2)continue;const hits=options.filter(o=>screenNorm(o.name).startsWith(p));if(hits.length===1)return hits[0];}return null;}
+function courtNotes(known){
+ const chosen=new Map();
+ for(const note of known.filter(k=>!k.teamOnly)){
+  const origin=note.origin||note.id,prior=chosen.get(origin);
+  if(!prior||(prior.via?.length||0)>(note.via?.length||0))chosen.set(origin,note);
+ }
+ return [...chosen.values()];
+}
+// 열린 탭을 한꺼번에 읽는 플레이어에게 같은 목격을 같은 기록 번호로 연결한다.
+function linkRepeatedSightings(text,known){
+ const counts=new Map();for(const k of known)counts.set(k.text,(counts.get(k.text)||0)+1);
+ for(const [i,k] of known.entries()){
+  if(k.kind!=='observed'||!k.text.includes('마피아 전용 행동')||counts.get(k.text)!==1)continue;
+  const body=k.text.trim(),ref='같은 목격 · 수첩 기록 '+(i+1);
+  const chunks=text.split(body);if(chunks.length<3)continue;
+  text=chunks.shift()+body+chunks.join(ref);
+ }
+ return text;
+}
 const NoirScreen={
  rulebook(v){const u=screenUI(v);u.tab='rules-full';return screenText(u.right(v),{buttons:[],terms:new Map(),checks:[],people:new Set()});},
  /* v: 그 자리의 화면 정보(C.view). 돌려주는 것: text(화면 글), buttons(누를 수 있는 버튼과 버튼이 여는 창) */
@@ -416,7 +435,7 @@ const NoirScreen={
   /* 2026-11-25 자율 순환: 같은 기록의 대화로 전하기 버튼(인물 정보·수첩)은 하나로 */for(let i=btns.length-1;i>=0;i--){const b=btns[i];if(b.data?.['data-do']==='share'&&btns.findIndex(o=>o.data?.['data-do']==='share'&&o.data?.['data-id']===b.data?.['data-id'])<i)btns.splice(i,1);}
   const dup={},seen={};for(const b of btns)dup[b.name]=(dup[b.name]||0)+1;for(const b of btns){const base=b.name;if(dup[base]>1){seen[base]=(seen[base]||0)+1;b.name=base+' #'+seen[base];}}
   const text=[...parts,gloss.length?'■ 낱말 설명\n'+gloss.join('\n'):'',act?'■ 행동\n'+act:'',...wins.map(w=>'■ 창 · ['+w.b.name+']'+OBJ(w.b.name)+' 누르면 열리는 창\n'+w.t)].filter(Boolean).join('\n\n').replace(/\u0001(\d+)\u0001/g,(m,i)=>{const b=ctx.buttons[i];if(!b||!b.name)return '';return '['+b.name+']'+(/(^|\s)picked(\s|$)/.test(b.data.class||'')||b.data['aria-pressed']==='true'?' (고른 것)':'')+(b.disabled?' (지금 누를 수 없음)':'')+(b.data.title?' — '+b.data.title:'');});
-  return {text,buttons:btns,epoch:v.epoch,stage:v.stage};},
+  return {text:linkRepeatedSightings(text,me.known),buttons:btns,epoch:v.epoch,stage:v.stage};},
  /* 누름 하나({"버튼","고른 것","적은 글"})를 사람 화면이 보내는 요청으로. 돌려주는 것: {req} 또는 {error} */
  press(v,scr,ans){const name=screenNorm(ans?.['버튼']);if(!name)return {error:'버튼 이름이 없음'};
   const b=scr.buttons.find(b=>b.name===name)||scr.buttons.find(b=>screenNorm(b.name)===name)||scr.buttons.find(b=>screenNorm(b.label)===name&&!b.disabled)||scr.buttons.find(b=>name.startsWith('['+b.name+']'))||(()=>{/* 2026-11-25 run30·31: "이동하기 (행동 소모 없음)"을 "이동하기"로 줄여 누른 것 — 앞부분이 맞는 버튼이 하나뿐일 때만 그 버튼 */const hits=scr.buttons.filter(b=>!b.disabled&&screenNorm(b.name).startsWith(name+' '));return hits.length===1?hits[0]:null;})();

@@ -21,13 +21,13 @@ const search=(s,p,k,r)=>{S.resolve(s,p,opt(s,p,k),r);return lastRoll(s,p);};
 // 1. 단서가 하나도 없으면 살필 수 없다. 단서마다 +2, 관찰이 높을수록 총합이 오른다(주사위 d10 + 관찰 + 단서 ≥ 16)
 {const s=game();s.scenario.spots=['chapel','barrel'];s.scenario.bombs=[{id:'d0',where:'chapel'},{id:'d1',where:'spot:barrel'}];const p=s.players.find(o=>o.team==='town');p.location='tavern';
  ok(!opt(s,p,'barrel'),'단서가 없으면 "술통을 살핀다"가 없음');
- const table=[];for(const obs of [6,10])for(const n of [1,2,3]){const t=game();t.scenario.spots=['chapel','barrel'];t.scenario.bombs=[{id:'d0',where:'chapel'},{id:'d1',where:'spot:barrel'}];const q=t.players.find(o=>o.team==='town');q.location='tavern';q.stats.observe=obs;q.npcHeard=['lead:barrel','lead:barrel:child','lead:barrel:desk'].slice(0,n);
+ const table=[];for(const obs of [6,10])for(const n of [1,2,3]){const t=game();t.scenario.spots=['chapel','barrel'];t.scenario.bombs=[{id:'d0',where:'chapel'},{id:'d1',where:'spot:barrel'}];const q=t.players.find(o=>o.team==='town');q.location='tavern';q.stats.observe=obs;q.npcHeard=['lead:barrel','lead:barrel:desk'].slice(0,n);if(n===3)q.known.push({id:'field',text:'빈 술통 뚜껑이 열려 있다.',spotLead:{spot:'barrel',source:'detail:barrel'}});
   const a=opt(t,q,'barrel');const r=search(t,q,'barrel',()=>0.45);/* 주사위 5 */table.push(obs+'/'+n+'='+r.total);
   ok(a&&!/%/.test(a.label)&&/관찰 난이도 16 · 단서 \d개/.test(a.label)&&r.label==='숨긴 곳 살피기'&&r.difficulty===16&&r.stat===obs&&r.total===5+obs+2*Math.min(n,(a.label.match(/단서 (\d+)개/)||[])[1]*1),'관찰 '+obs+' · '+a?.label.match(/단서 \d개/)?.[0]+': 주사위 5 + 관찰 '+obs+' + 단서 = '+r.total+(r.success?' 성공':' 실패'));}
  console.log('   (주사위 5일 때 총합: '+table.join(', ')+')');}
 
 // 2. 같은 단서라도 주사위가 정한다: 1이면 실패(다시 찾아볼 수 있음), 10이면 성공. 판정 상자(roll)가 나온다
-{const mk=()=>{const s=game();s.scenario.spots=['chapel','barrel'];s.scenario.bombs=[{id:'d0',where:'chapel'},{id:'d1',where:'spot:barrel'}];const p=s.players.find(o=>o.team==='town');p.location='tavern';p.stats.observe=6;p.stats.agility=3;p.npcHeard=['lead:barrel','lead:barrel:child'];return {s,p};};
+{const mk=()=>{const s=game();s.scenario.spots=['chapel','barrel'];s.scenario.bombs=[{id:'d0',where:'chapel'},{id:'d1',where:'spot:barrel'}];const p=s.players.find(o=>o.team==='town');p.location='tavern';p.stats.observe=6;p.stats.agility=3;p.npcHeard=['lead:barrel','lead:barrel:desk'];return {s,p};};
  let {s,p}=mk();let r=search(s,p,'barrel',seq([0.01,0.95]));ok(r&&!r.success&&r.total===1+6+4&&/이번에는 찾지 못했습니다\. 다시 찾아볼 수 있습니다/.test(mine(s,p))&&!p.storyKnown.some(k=>k.startsWith('spot:barrel')),'주사위 1: 1 + 6 + 4 = 11 < 16 → 못 찾음, "다시 찾아볼 수 있습니다", 판정 상자 있음');
  ok(!(s.scenario.traces||[]).length,'실패해도 은신 판정(주사위 10 + 3 = 13 ≥ 12)에 이기면 손자국이 남지 않음');
  ({s,p}=mk());search(s,p,'barrel',seq([0.01,0.05]));ok((s.scenario.traces||[]).some(t=>t.who===p.id),'실패하고 은신 판정(1 + 3 < 12)에도 지면 손자국이 남음');

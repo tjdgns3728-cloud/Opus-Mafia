@@ -1414,3 +1414,11 @@ AI가 비슷한 일을 시작할 때와 관련 파일을 고치기 직전에, `t
 - 대화: CM 대화 원문 2026-11-28. 이 컴퓨터의 `~/.claude/projects/C--AI-Sourcing-opus-mafia-lab/800e41e3-533c-4dbf-a57d-59b667398691.jsonl`(30일 뒤 지워짐).
 - 결과물: 저장소 `game/games/noir-trpg/scripts/05Scenarios.js`, `game/games/noir-trpg/scripts/08StoryFlow.js`, `game/games/noir-trpg/scripts/20Interface.js`, `tools/sim/bomb_nextday_test.js`.
 - 지시 예시(제안): 규칙이 바뀐 뒤, 플레이어가 보는 장소 안내와 남은 시간 안내를 맞춰 주세요. 오늘 보는 화면과 다음 날 다시 보는 화면을 각각 보여 주세요.
+
+
+## 2026-11-29 · 아이에게 직접 물어본 날과 주택가에 도착한 날에 다른 설명이 나왔다
+
+- 사용자 판정. 11월 26일 플레이 도중 “게임을 해봤는데 생각보다 재미없습니다”라고 했다. 기다림, 행동 결과, 할 일, 사람 사이 긴장을 짚었다. 11월 29일에는 그때 남은 게임 자체가 패배기록이라고 했다. [당시 판정](GAME_MAKING_RECORD.md#L211) · [당시 게임 전체](https://github.com/tjdgns3728-cloud/Opus-Mafia/tree/2dac5ce7fe9d23fdc01725bf5d5e7417e4b9109e) · [이번 수정 직전 게임 전체](https://github.com/tjdgns3728-cloud/Opus-Mafia/tree/02f8ed0ec7821a9e406ac34d065db53ef1ac18ae)
+- 실제로 한 일. 아이에게 직접 묻는 행동과 네 조사 장소를 고친 뒤 테라 8명이 99NH를 했다. 네 장소의 시험에서는 아이가 방향만 말했다. 실제 판 둘째 날 서아는 “리스가 죽던 밤에 큰 사람이 무거운 꾸러미를 안고 교회 쪽으로 갔다더라”라고 말했다. 같은 판 원본에서 둘째 날 주택가 도착 안내가 그 꾸러미를 보여 줬다. 첫날 역할 안내에도 별도 문장이 있었다.
+- 확인한 원인. 직접 묻기만 시험했다. 도착 안내, 그 뒤 얼굴을 묻는 선택, 탐정의 첫 단서는 서로 다른 코드에서 글을 가져왔다. 같은 말을 두 사람이 전했다는 이유로 목격자가 둘이 되면 재판 근거도 늘어났다. 직접 목격자 둘이 같은 내용을 말하는 경우에는 두 사람의 근거가 모두 필요하다.
+- 다시 볼 곳. `node tools/sim/doyle_clues_test.js .`은 네 장소에서 첫날 직접 들은 말, 둘째 날 도착 후 실제로 고를 수 있는 질문, 전해 들은 시민의 수색을 확인한다. `node tools/sim/evidence_dedupe_test.js .`은 독립된 목격자를 남기는지 확인한다. 당시 게임·연구 원본, 99NH와 다시 돌린 K2QC의 관전 파일은 Codex 프로젝트 `2026-11-28/new-chat/outputs`에 보관한다. 자유 플레이에서의 재미와 이해도는 사용자가 관전해서 판정한다.

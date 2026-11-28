@@ -82,7 +82,7 @@ const lastRoll=(s,p,re)=>s.feed.filter(e=>e.to?.includes(p.id)&&e.roll&&re.test(
  {const {s,m}=setup('mafioso');S.resolve(s,m,threat(s,m,'barkeep'),lo);ok(s.cases.some(c=>c.target===m.id&&c.npcKind==='pressure'),'같은 조건에서 대행자는 고발됨');}
  {const {s,m}=setup('godfather');const h=threat(s,m,'barkeep').hint,r=recruit(s,m,'barkeep').hint;ok(/대부를 고발하지 않습니다/.test(h)&&!/고발당할 수 있습니다/.test(h)&&/대부를 고발하지 않습니다/.test(r)&&!/당신을 고발할 수 있습니다/.test(r),'대부 본인 화면의 협박하기·끌어들이기 설명은 "고발하지 않습니다"');
   const {s:s2,m:m2}=setup('mafioso');ok(/고발당할 수 있습니다/.test(threat(s2,m2,'barkeep').hint),'대행자 화면 설명은 그대로 "고발당할 수 있습니다"');}
- ok(/대부를 두려워해서, 대부가 하는 일을 봐도 고발하지 않습니다\. 사람은 고발할 수 있습니다\./.test(C.roles.godfather.desc),'대부 직업 설명에 NPC가 고발하지 않는다는 문장');}
+ ok(/대부를 두려워해서, 대부가 하는 일을 봐도 고발하지 않습니다\. 플레이어는 고발할 수 있습니다\./.test(C.roles.godfather.desc),'대부 직업 설명에 NPC가 고발하지 않는다는 문장');}
 
 // 10. 대부가 NPC 앞에서 폭약을 꺼내도 15초 대치·고발이 없음(대행자는 대치)
 {const setup=role=>{const {s,st,mf,gf}=game();const m=role==='godfather'?gf:mf;s.day=2;s.scenario.spots=['cart','barrel'];s.scenario.bombs=[{id:'d0',where:'cart'},{id:'d1',where:'spot:barrel'}];m.storyKnown=[...(m.storyKnown||[]),'cache:barrel'];
