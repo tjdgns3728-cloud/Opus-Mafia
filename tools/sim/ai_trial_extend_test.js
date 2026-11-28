@@ -45,8 +45,8 @@ const btn=(scr,re)=>scr.buttons.find(b=>re.test(b.label));
   ok(pr.length>=1&&pr.every(q=>/"누름":\[\{"버튼":""/.test(q.p)&&/\[시간 30초 추가\]/.test(q.p)),'재판 대화 물음에 누름 칸과 화면의 [시간 30초 추가] · 물음 '+pr.length);
   const used=(s.trial.extended||[]);ok(used.length===pr.length&&r.extended===30*pr.length,'AI가 누르면 사람처럼 한 사람당 한 번 30초 · '+used.join(',')+' / '+r.extended+'초');
   ok(s.feed.some(e=>/재판 시간을 30초 늘렸습니다/.test(e.text||'')),'모두에게 "재판 시간을 30초 늘렸습니다" 알림');}
- // 7) 회관 대화 물음은 그대로(말만)
+ // 7) 회관 대화에서는 말과 대답을 요청할 사람을 고른다. 행동 버튼은 주지 않는다.
  {const s=fresh('gathering');s.trial=null;const r=room(s,()=>({'말':'안녕하세요.'}));T.botTalk(r,'gathering');for(const f of r.afters)await f();const pr=r.prompts.filter(q=>q.purpose==='회관 대화');
-  ok(pr.length>=1&&pr.every(q=>/JSON \{"말":"\.\.\."\}/.test(q.p)&&!/"누름"/.test(q.p)),'회관 대화 물음은 그대로 {"말"}만 · 물음 '+pr.length);}
+  ok(pr.length>=1&&pr.every(q=>/JSON \{"말":"\.\.\.","질문할 사람":\[\]\}/.test(q.p)&&!/"누름"/.test(q.p)),'회관 대화는 말과 질문할 사람만 · 물음 '+pr.length);}
  try{fs.unlinkSync(tmp);}catch{}
 })();
