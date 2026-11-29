@@ -36,9 +36,9 @@ const btns=h=>[...h.matchAll(/<button([^>]*data-do="action-group"[^>]*)>([\s\S]*
  const b=btns(sec(deck(s,t.id,'big'),'big'));ok(b.find(x=>x.name==='잠자기')?.picked&&b.filter(x=>x.picked).length===1,'밤 시민: [잠자기] 강조 · '+b.map(x=>x.name+(x.picked?'★':'')).join(', '));}
 // 3-1. 갈 곳 정하기: 고른 장소(머물기 포함) 단추가 강조(2026-11-28 LQD9 확인: 강조가 없었음)
 {const s=fresh();s.stage='move';s.moveChoice={};const me=s.players[0];C.chooseMove(s,me.id,{type:'move',place:'tavern'});const v=C.view(s,me.id),h=ui(v).play(v);
- ok(/<button data-do="move-choice" data-place="tavern" class="picked" disabled>광부 술집/.test(h)&&(h.match(/class="picked"/g)||[]).length===1,'갈 곳: [광부 술집]만 강조');ok((h.match(/data-do="move-(choice|home)"[^>]*disabled/g)||[]).length>=8&&/쪽으로 가기로 했습니다/.test(h),'고른 뒤에도 장소 단추가 남음(누를 수 없음, '+(h.match(/data-do="move-(choice|home)"/g)||[]).length+'개)과 "광부 술집 쪽으로 가기로 했습니다"');
+ ok(/<button data-do="move-choice" data-place="tavern" class="picked" aria-pressed="true" disabled>광부 술집/.test(h)&&(h.match(/class="picked"/g)||[]).length===1,'갈 곳: [광부 술집]만 강조');ok((h.match(/data-do="move-(choice|home)"[^>]*disabled/g)||[]).length>=8&&/쪽으로 가기로 했습니다/.test(h),'고른 뒤에도 장소 단추가 남음(누를 수 없음, '+(h.match(/data-do="move-(choice|home)"/g)||[]).length+'개)과 "광부 술집 쪽으로 가기로 했습니다"');
  ok(/\[광부 술집[^\]\n]*\] \(고른 것\) \(지금 누를 수 없음\)/.test(NS.read(v).text),'AI 화면: [광부 술집] (고른 것) (지금 누를 수 없음)');
- C.chooseMove(s,me.id,{type:'stay'});const v2=C.view(s,me.id),h2=ui(v2).play(v2);ok(/data-place="" class="picked" disabled>여기 머물기/.test(h2),'머물기를 고르면 [여기 머물기] 강조');}
+ C.chooseMove(s,me.id,{type:'stay'});const v2=C.view(s,me.id),h2=ui(v2).play(v2);ok(/data-place="" class="picked" aria-pressed="true" disabled>마을 회관/.test(h2),'머물기를 고르면 현재 장소인 [마을 회관] 강조');}
 // 3-2. 재판 동의: 응답한 뒤에도 [반대]·[동의]가 남고(누를 수 없음) 고른 것이 강조, 재판 표결: 고른 표 강조
 {const s=fresh();for(const p of s.players){p.hidden=false;p.used={big:false,small:false};}const gf=s.players.find(q=>q.team==='mafia'),f=s.players.find(q=>q.team==='town'),o=s.players.find(q=>q.team==='town'&&q!==f);
  C.queue(s,f.id,{type:'file',target:gf.id,reason:'시험'});for(const p of C.alive(s))if(!s.plans[p.id])C.queue(s,p.id,{type:'wait'});C.resolveBig(s,rng);const c=s.cases.find(q=>q.target===gf.id);C.beginConsent(s,c);

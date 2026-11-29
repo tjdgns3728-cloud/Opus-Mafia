@@ -318,3 +318,44 @@ nav button{min-height:40px;font-size:12px}
 #noir.replay-mode .layout{flex:1;min-height:0}
 #noir.replay-mode .ending,#noir.replay-mode .overlay{top:48px}
 @media(max-width:720px){#noir.replay-mode .replay-bar{font-size:12px;gap:4px}.replay-bar button{padding:3px 7px}}
+
+/* The same tracks hold the location, scene, notes, conversation and actions in every phase. */
+#noir .layout>.center{
+ position:relative;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:72px minmax(48px,.85fr) 68px 32px minmax(70px,1fr) 30px 46px clamp(120px,22dvh,190px);
+}
+.center>.location-bar,.center>.chat-clock,.center>.scene-info,.center>.actions{min-height:0;overflow:auto}
+.center>.scene-info{display:flex;flex-direction:column}
+.scene-info>.environment,.scene-info>.trial-banner{flex:none;height:auto;max-height:none;margin:0}
+.scene-info>.trial-banner{order:-1}
+.center>.actions{max-height:none;margin:0;overscroll-behavior:contain}
+.center>.scene-image,.center>.verdict-scene{height:100%;min-height:0;max-height:none}
+.center>.chat-clock{overflow-x:auto;white-space:nowrap}
+.vote-options,.vote-option{display:flex;align-items:center;gap:6px}
+.vote-options{flex-wrap:wrap;gap:6px 18px}
+.vote-option .vote-count{font-variant-numeric:tabular-nums;white-space:nowrap}
+.center>.destination-panel{
+ position:absolute;grid-column:1/2;grid-row:2/6;inset:0;z-index:2;min-width:0;
+ display:flex;flex-direction:column;gap:6px;padding:10px 12px;
+ background:var(--panel,#201f20);border:1px solid var(--line,#514b40);
+}
+.destination-panel h2,.destination-footer p{margin:0;font-size:inherit}
+.destination-list,.destination-houses{overflow:auto;min-height:0;overscroll-behavior:contain}
+.destination-list{flex:1 1 auto}
+.destination-list>div{position:relative}
+.destination-list>div>button{width:100%;min-height:32px;text-align:left;padding:4px 12px;margin:0}
+.destination-list small{position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none}
+.destination-houses{flex:0 1 auto;max-height:32%}
+.destination-houses b{display:block}
+.destination-panel [aria-pressed=true]{border-color:var(--gold,#bca574);color:var(--gold,#bca574)}
+.destination-footer{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px;justify-content:space-between}
+.destination-footer button{margin-left:auto}
+@media(max-width:800px){
+ #noir .layout>.center{
+  height:max(580px,calc(100dvh - 48px));min-height:0;
+  grid-template-rows:86px 24px 63px 40px minmax(70px,1fr) 30px 45px clamp(124px,19dvh,165px);
+ }
+ #noir.replay-mode .layout{flex:none;height:auto;max-height:none}
+ #noir.replay-mode .replay-bar{flex:none}
+ .destination-list>div>button,.destination-footer button{min-height:44px}
+}

@@ -43,7 +43,7 @@ const room=(s,answer)=>{const prompts=[],records=[];return {state:s,random:rng,p
  {const s=fresh(),p=s.players.find(q=>q.bot&&q.team==='town');const r=room(s,()=>({누름:[{버튼:'하늘 날기'}]}));await A.aiTurn(r,p.id);
   ok(s.plans[p.id]?.type==='wait'&&r.records.some(x=>x.event==='ai-press'&&/화면에 없는 버튼/.test(x.error)),'없는 버튼: 행동 없음, 기록(ai-press)에 남음');}
  // 5-4. 이동 단계: 장소 버튼을 누르면 갈 곳이 정해짐
- {const s=fresh(),p=s.players.find(q=>q.bot&&q.team==='town');s.stage='move';s.moveChoice={};const r=room(s,()=>({누름:[{버튼:'마을 회관'}]}));await A.aiMove(r,p.id);
+ {const s=fresh(),p=s.players.find(q=>q.bot&&q.team==='town');s.stage='move';s.moveChoice={};const r=room(s,()=>({누름:[{버튼:'마을 회관','고른 것':['회관으로 이동']}]}));await A.aiMove(r,p.id);
   ok(s.moveChoice[p.id]==='hall'&&s.ready.includes(p.id),'이동 단계에서 [마을 회관]을 눌러 갈 곳을 정함');}
  // 6. 재판 동의·표: 답이 없으면 응답하지 않고, 규칙으로 먼저 채우지 않음
  {const s=fresh(),gf=s.players.find(q=>q.role==='godfather'),f=s.players.find(q=>q.team==='town'&&q.bot);f.location='hall';

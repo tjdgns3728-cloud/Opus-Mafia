@@ -43,6 +43,7 @@
         const ui = this.ui;
         ui.overlay = null;
         ui.actionPicker = null;
+        ui.destination = null;
         ui.dismissEnd = false;
         ui.consentCollapsed = null;
         ui.selected = null;

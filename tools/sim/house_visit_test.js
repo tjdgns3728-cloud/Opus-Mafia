@@ -11,7 +11,7 @@ const fresh=()=>{const s=C.create(['가람','나래','다온','라희','마루',
 // 1. 이동 화면: [주택가]를 누르면 집 목록(내 집 · ○○의 집), 고른 집을 보냄
 {const s=fresh(),me=s.players[1],v=C.view(s,me.id),scr=NS.read(v);
  ok(/■ 창 · \[주택가\]를 누르면 열리는 창/.test(scr.text)&&/어느 집으로 갑니까\?/.test(scr.text)&&/내 집/.test(scr.text)&&/가람의 집/.test(scr.text),'AI 화면: [주택가]가 여는 창에 집 목록');
- const m=NS.press(v,scr,{'버튼':'주택가','고른 것':['다온의 집']});ok(m.req?.action?.type==='move'&&m.req.action.place==='home'&&m.req.action.house==='p2','주택가 · 다온의 집 누름 → 그 집으로 가는 요청');
+ const m=NS.press(v,scr,{'버튼':'주택가','고른 것':['다온의 집','방문 확정']});ok(m.req?.action?.type==='move'&&m.req.action.place==='home'&&m.req.action.house==='p2','주택가 · 다온의 집 누름 → 그 집으로 가는 요청');
  const m2=NS.press(v,scr,{'버튼':'주택가','고른 것':[]});ok(!!m2.error,'집을 고르지 않으면 대신 고르지 않음(오류)');}
 // 2. 남의 집으로 옮기면 집주인과 같은 곳, 쓰러져 있으면 의사가 살리기를 고를 수 있음
 {const s=fresh(),doc=s.players.find(p=>p.role==='doctor'),host=s.players.find(p=>p.id!==doc.id&&p.team==='town');host.location='home';host.houseId=host.id;host.hp=0;host.downed={left:1};

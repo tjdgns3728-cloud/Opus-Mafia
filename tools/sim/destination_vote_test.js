@@ -1,0 +1,60 @@
+// Run with node tools/sim/destination_vote_test.js .
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const dir = path.resolve(process.argv[2] || '.', 'game/games/noir-trpg/scripts');
+for (const name of ['00World','01Narrative','02Press','04Incidents','05Scenarios','06StoryDirector','07StoryActions','08StoryFlow','09Minds']) require(path.join(dir,name+'.js'));
+let UI, game;
+const engine = {Component:class {}, define(name, type){if(name==='TRPGUI')UI=type;}, room(spec){game=spec;}};
+for (const name of ['03Visuals','20Interface','10Session']) new Function('WebEngine',fs.readFileSync(path.join(dir,name+'.js'),'utf8'))(engine);
+const C=globalThis.NoirTRPG;
+let seed=21;
+const random=()=>(seed=seed*16807%2147483647)/2147483647;
+const s=C.create(Array.from({length:8},(_,i)=>({id:'p'+i,name:'주민'+i,bot:false})),random);
+globalThis.NoirScenarios.start(s,random);
+const [me,other,accused,absent]=s.players;
+const room={state:s,random,seat:()=>({on:true}),engine:{time:0},after(){},refresh(){}};
+Object.assign(s,{stage:'move',day:2,turn:0,moveChoice:{}});
+me.location='hall';
+const sent=[];
+const ui=Object.create(UI.prototype);
+ui.now={status:'play',room:'TEST',view:C.view(s,me.id)};
+ui.render=()=>{};
+ui.engine={room:{act:req=>{sent.push(req);return game.act(room,me.id,req);}}};
+const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:action,...fields}})}});
+
+(async()=>{
+ const perspective=ui.now.view, screen=globalThis.NoirScreen.read(perspective);
+ const submit=picks=>globalThis.NoirScreen.press(perspective,screen,{'버튼':'마을 진료소','고른 것':picks});
+ assert.ok(submit([]).error);
+ assert.ok(submit(['갱도로 이동']).error);
+ assert.equal(submit(['진료소로 이동']).req.action.place,'clinic');
+ await click('move-home',{place:'home'});
+ assert.match(ui.moveDeck(ui.now.view),/data-do="confirm-move" disabled/);
+ await click('pick-house',{house:other.id});
+ await click('move-choice',{place:'clinic'});
+ assert.equal(sent.length,0);
+ assert.match(ui.moveDeck(ui.now.view),/이곳에서 치료받을 수 있습니다/);
+ await click('confirm-move');
+ assert.deepEqual(sent.map(r=>r.action),[{type:'move',place:'clinic'}]);
+ assert.equal(s.moveChoice[me.id],'clinic');
+ console.log('지역과 집 선택 중 제출 0회, 확정한 지역만 게임에 전달');
+
+ s.stage='vote';
+ s.trial={id:'trial',by:other.id,target:accused.id,reason:'시험',votes:{}};
+ const updates=[];
+ room.refresh=()=>updates.push(C.view(s,accused.id).trial.counts);
+ const cast=(p,vote)=>game.act(room,p.id,{type:'vote',vote});
+ assert.equal(cast(accused,'guilty').ok,false);
+ for(const [p,vote] of [[me,'abstain'],[other,'guilty'],[me,'innocent']])assert.equal(cast(p,vote).ok,true);
+ assert.deepEqual(updates,[
+   {guilty:0,innocent:0,abstain:1},{guilty:1,innocent:0,abstain:1},{guilty:1,innocent:1,abstain:0}
+ ]);
+ const v=C.view(s,absent.id);
+ assert.equal(v.trial.vote,null);
+ assert.equal(v.trial.votes,undefined);
+ assert.deepEqual(v.trial.counts,updates.at(-1));
+ assert.equal((ui.voteOptions(v).match(/class="vote-count"/g)||[]).length,3);
+ assert.doesNotMatch(ui.voteOptions(C.view(s,accused.id)),/data-do="vote"/);
+ console.log('기권·유죄·표 변경 때 세 집계 갱신, 피고는 집계 열람, 미투표자는 기권 0표');
+})().catch(e=>{console.error(e);process.exitCode=1;});

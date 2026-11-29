@@ -17,4 +17,4 @@ const fresh=()=>{const s=C.create(['가람','나래','다온','라희','마루',
  ok(a.s.feed.some(e=>/무죄, 풀려남/.test(e.text||'')),'과반이 아니면 판결 글도 "무죄, 풀려남"');}
 {const t=fs.readFileSync(path.join(dir,'20Interface.js'),'utf8');ok((t.match(/투표한 사람\(기권 포함\)의 과반이면 처형/g)||[]).length===2,'규칙 글 두 곳에 과반 조건');ok(!t.includes('(모두 표를 내면 바로 끝)'),'"모두 표를 내면 바로 끝"만 적힌 글 없음');ok(t.includes('첫 30초 뒤 모두 표를 내면 끝'),'표결 단계 이름에 첫 30초');}
 // D1
-ok(C.config.moveSeconds===15&&fs.readFileSync(path.join(dir,'20Interface.js'),'utf8').includes('15초 안에 정하지 않으면'),'사람 이동 시간 15초(설정과 화면 글)');
+ok(C.config.moveSeconds===15&&fs.readFileSync(path.join(dir,'20Interface.js'),'utf8').includes("(v.cfg?.moveSeconds??15)+'초 안에 정하지 않으면 여기 머뭅니다.'"),'사람 이동 시간 15초(설정과 화면 글)');

@@ -187,7 +187,7 @@ function movePhase(r){if(end(r))return;const s=r.state;if(s.turn===2){small(r);r
  refresh(r);}
 async function aiMove(r,id){const s=r.state,epoch=s.epoch,p=C.find(s,id);if(!p||p.hp<=0)return;const live=()=>r.state===s&&s.epoch===epoch&&s.stage==='move'&&p.hp>0;
  const said=p.intendPlace,{v,scr}=screenFor(s,id);
- const a=await askScreen(r,v,`${AI_BASE(p)}${said?' 너는 앞서 '+C.places[said.place].name+(said.place===p.location?'에 남겠다고':'에 가겠다고')+' 말했다.':''} ${AI_RULES} ${defeatsFor(s,p)} 지금은 이번 때에 있을 곳만 정하는 시간이다. ${PRESS_FORM} ${screenAnswer}\n화면:\n${scr.text}`,'이동',30/* 2026-11-21 사용자: AI는 30초까지 */);
+ const a=await askScreen(r,v,`${AI_BASE(p)}${said?' 너는 앞서 '+C.places[said.place].name+(said.place===p.location?'에 남겠다고':'에 가겠다고')+' 말했다.':''} ${AI_RULES} ${defeatsFor(s,p)} 지금은 이번 때에 있을 곳만 정하는 시간이다. 장소를 누르면 선택만 된다. "고른 것"에 그 장소의 확정 버튼 이름도 적는다. ${PRESS_FORM} ${screenAnswer}\n화면:\n${scr.text}`,'이동',30/* 2026-11-21 사용자: AI는 30초까지 */);
  if(!live())return;if(a&&typeof a==='object')pressAll(r,p,v,scr,a['누름'],'이동');refresh(r);checkedReady(r);}
 /* 2026-11-24 사용자: 할 수 없게 된 큰 행동은 쓰지 않고 20초 안에 다시 고른다(AI 자리도) */
 function repickPhase(r){if(end(r))return;const s=r.state;const ids=C.prepareRepick(s,()=>r.random());if(!ids.length){reaction(r);return;}s.repickIds=ids;phase(r,'repick',s.cfg.repickSeconds??20,()=>{s.repickIds=null;reaction(r);});for(const id of ids){const p=C.find(s,id);if(!p?.bot)continue;if(aiOn(r))aiRepick(r,id);else botPlan(r,id);}refresh(r);}
