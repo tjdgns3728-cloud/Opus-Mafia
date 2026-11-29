@@ -70,7 +70,25 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
  await click('pick-house',{house:other.id});
  await click('move-choice',{place:'clinic'});
  assert.equal(sent.length,0);
- assert.match(ui.moveDeck(ui.now.view),/이곳에서 치료받을 수 있습니다/);
+ const info=v=>ui.moveDeck(v).split('class="destination-description"')[1]?.split('</div>')[0];
+ const doctor={...perspective,me:{...perspective.me,role:'doctor'}};
+ assert.match(info(doctor),/붕대를 살 수 있습니다/);
+ assert.match(info(doctor),/최대 4 회복시킵니다. 다른 장소에서는 최대 3/);
+ assert.match(info({...doctor,cfg:{...doctor.cfg,healClinic:2}}),/최대 5 회복/);
+ const detective={...doctor,me:{...doctor.me,role:'detective'}};
+ assert.match(info(detective),/다른 장소에 있는 사람도 추적/);
+ assert.doesNotMatch(info(detective),/치료제 1개로/);
+ const samePlace={...doctor,me:{...doctor.me,location:'hall'}};
+ for(const [key,place] of Object.entries(C.places).filter(([,p])=>!p.secret)){
+   await click(key==='home'?'move-home':'move-choice',{place:key==='hall'?'':key});
+   assert.ok(info(samePlace).includes(place.name),key);
+   assert.match(info(samePlace),/<p>[^<]+<\/p>/);
+ }
+ await click('move-choice',{place:'office'});
+ const sheriff={...doctor,me:{...doctor.me,role:'sheriff'}};
+ assert.match(info(sheriff),/서랍/);assert.doesNotMatch(info(doctor),/서랍/);
+ assert.match(globalThis.NoirScreen.read(sheriff).text,/책상 서랍을 조사/);
+ await click('move-choice',{place:'clinic'});
  await click('confirm-move');
  assert.deepEqual(sent.map(r=>r.action),[{type:'move',place:'clinic'}]);
  assert.equal(s.moveChoice[me.id],'clinic');

@@ -123,7 +123,7 @@ class UI extends WebEngine.Component{
  if(html===this.lastPlay){this.playReplaced=false;return;}this.lastPlay=html;
  const scrollKey=[this.now.room,this.now.round,v.me.id,v.stage,v.epoch].join('/');
  const positions=new Map();
- if(this.centerScrollKey===scrollKey)for(const sel of ['.destination-list','.destination-houses','.scene-info','.actions']){
+ if(this.centerScrollKey===scrollKey)for(const sel of ['.destination-list','.destination-details','.scene-info','.actions']){
    const el=oldCenter.querySelector(sel);if(el?.scrollTop)positions.set(sel,el.scrollTop);
  }
  this.centerScrollKey=scrollKey;
@@ -176,7 +176,8 @@ class UI extends WebEngine.Component{
  let form='';for(const [key,label,name] of fields){const values=[...new Set(opts.map(a=>a[key]).filter(Boolean))];if(!values.includes(q[key]))q[key]=q.type==='move'&&key==='place'?undefined:values[0];
   if(key==='place'&&q.type==='move'){
     form+=`<div class="place-list" role="radiogroup" aria-label="${label}">${values.map(x=>`<label class="place-opt ${q.place===x?'on':''}"><input type="radio" name="pick-place" data-pick-field="place" value="${E(x)}" ${q.place===x?'checked':''}><b>${E(name(x))}</b></label>`).join('')}</div>`;
-    if(PUBLIC_USE[q.place])form+='<p>'+E(PUBLIC_USE[q.place])+'</p>';
+    if(v.turn!==2)form+=destinationInfo(v,q.place);
+    else if(PUBLIC_USE[q.place])form+='<p>'+E(PUBLIC_USE[q.place])+'</p>';
     continue;
   }
   if(atk){form+=`<p class="pick-head">${label}</p><div class="place-list pick-list" role="radiogroup" aria-label="${label}">${values.map(x=>`<label class="place-opt ${q[key]===x?'on':''}"><input type="radio" name="pick-${key}" data-pick-field="${key}" value="${E(x)}" ${q[key]===x?'checked':''}><b>${E(name(x))}</b><span>${E(key==='weapon'?WD[x]||'':key==='place'&&v.bombPlaces?.includes(x)?(v.me?.team==='mafia'?'숨겨 둔 폭약':'찾은 폭약')/* 2026-11-28 사용자 "UI 시스템만 이해하기 쉽게" */:atkSub(x))}</span></label>`).join('')}</div>`;continue;}
@@ -261,10 +262,11 @@ class UI extends WebEngine.Component{
    if(me.location==='home'||C.places[me.location]?.secret)regions.push(button('','여기 머물기','move-choice',staying));
    const chooseHouse=place==='home'&&!recorded?`<div class="destination-houses"><b>방문할 집</b>${houses.map(h=>`<button data-do="pick-house" data-house="${E(h.id)}" aria-pressed="${h.id===house}">${E(h.name)}</button>`).join('')}</div>`:'';
    const confirm=moveConfirmation(place);
-   let detail=PUBLIC_USE[place]||(place===undefined?(v.cfg?.moveSeconds??15)+'초 안에 정하지 않으면 여기 머뭅니다.':'');
+   const info=place===undefined?'':destinationInfo(v,place,preview?'관전 중 고른 곳 · ':'');
+   const selectedInfo=info?'<div class="destination-details">'+info+chooseHouse+'</div>':'';
+   let detail=place===undefined?(v.cfg?.moveSeconds??15)+'초 안에 정하지 않으면 여기 머뭅니다.':'';
    if(recorded)detail=staying?'지금 자리에 머물기로 했습니다.':(houseName||title)+' 쪽으로 가기로 했습니다.';
-   if(preview)detail=['관전 중 고른 곳 · '+(houseName||title),detail].filter(Boolean).join('　');
-   return `<section class="destination-panel" aria-label="이동 장소"><h2>어디로 이동할까요?</h2><div class="destination-list">${regions.map(row=>'<div>'+row+'</div>').join('')}</div>${chooseHouse}<div class="destination-footer"><p>${E(detail)}</p><button data-do="confirm-move" ${done||this.watchAll||place===undefined||place==='home'&&!house?'disabled':''}>${E(confirm)}</button></div></section>`;
+   return `<section class="destination-panel" aria-label="이동 장소"><h2>어디로 이동할까요?</h2><div class="destination-list">${regions.map(row=>'<div>'+row+'</div>').join('')}</div>${selectedInfo}<div class="destination-footer"><p>${E(detail)}</p><button data-do="confirm-move" ${done||this.watchAll||place===undefined||place==='home'&&!house?'disabled':''}>${E(confirm)}</button></div></section>`;
  }
  voteOptions(v) {
    const t=v.trial, eligible=v.me.id!==t.target && v.me.hp>0 && !v.me.masked;
@@ -412,6 +414,47 @@ function moveConfirmation(place) {
   return C.places[place]?C.withRo(C.places[place].short)+' 이동':'이동';
 }
 const PUBLIC_USE={hall:'이곳에서 재판을 신청할 수 있습니다.',clinic:'이곳에서 치료받을 수 있습니다.',home:'방문할 집을 고릅니다.'};
+const destinationUses={
+ hall:'고발할 사람과 이유를 골라 하루 한 번 재판을 신청할 수 있습니다.',
+ warehouse:'도구 창고에서 삽을 챙길 수 있습니다. 광부를 만나면 갱도에서 누구를 봤는지 물어볼 수 있습니다.',
+ tavern:'술집 주인을 만나면 오늘 누가 들렀는지, 어떤 소문을 들었는지 물어볼 수 있습니다.',
+ chapel:'종지기를 만나면 오늘 누가 들렀는지, 리스의 장례에 대해 무엇을 아는지 물어볼 수 있습니다.',
+ home:'내 집에 가거나 방문할 집을 고릅니다. 골목에서 아이를 만나면 무엇을 봤는지 물어볼 수 있습니다.',
+ rail:'선로 옆에서 상인을 만나면 물건을 살 수 있습니다. 살 수 있는 물건은 신용과 재고에 따라 달라집니다.',
+ office:'보안관 사무소를 수색해 현장에 남은 흔적을 조사할 수 있습니다.',
+ union:'현장을 수색해 도일의 노조 장부에 어떤 기록이 남았는지 조사할 수 있습니다.',
+ bridge:'선로가 끊긴 자리에서 현장을 수색해 남은 흔적을 조사할 수 있습니다.',
+ hideout:'밤에 같은 편과 의논하고 물건을 건넬 수 있습니다.'
+};
+function destinationRoleEffect(me,place,cfg){
+ switch(me.role){
+  case 'doctor':{
+   const usual=(cfg.healBase??C.config.healBase)+(cfg.healDoctor??C.config.healDoctor);
+   const amount=place==='clinic'?usual+(cfg.healClinic??C.config.healClinic):usual;
+   return `치료제 1개로 체력을 최대 ${amount} 회복시킵니다.`+(place==='clinic'?` 다른 장소에서는 최대 ${usual}입니다.`:'');
+  }
+  case 'sheriff':case 'consigliere':
+   if(me.role==='sheriff'&&place==='office')return '리스의 동료인 보안관은 처음부터 리스의 책상 서랍을 조사할 수 있습니다.';
+   return '같은 장소에서 보이는 사람을 조사할 때 판정에 +3을 받습니다.';
+  case 'detective':return '낮에는 이곳에 머물면서 다른 장소에 있는 사람도 추적할 수 있습니다.';
+  case 'reporter':return '사진기가 있으면 같은 장소에 보이는 사람을 찍어 당시 현장을 사진으로 남길 수 있습니다.';
+  case 'guard':return '다른 사람을 대신해 공격을 막으면 방어 판정에 +2를 받습니다.';
+  case 'jailor':case 'kidnapper':return '같은 장소의 상대 한 명을 하루 한 번 구금할 수 있습니다. 대결에서 이기면 상대의 다음 큰 행동을 막습니다.';
+  case 'godfather':return '우리 편이 된 도일을 만나면 다음 낮의 첫 방문자를 거짓 고발하라고 지시할 수 있습니다.';
+  case 'mafioso':return `단검으로 공격하면 피해가 ${C.weapons.knife.roleBonus.mafioso} 늘어납니다.`;
+  case 'shopkeeper':if(place==='rail')return '상인과의 거래 신용이 1인 상태로 시작합니다.';break;
+  case 'pharmacist':if(me.stats?.medical!=null)return `붕대로 지혈할 때 내 치료 능력 ${me.stats.medical}을 사용합니다.`;break;
+ }
+ return me.stats?.observe==null?'':`현장 수색에는 내 관찰 능력 ${me.stats.observe}을 사용합니다.`;
+}
+function destinationInfo(v,choice,prefix=''){
+ const key=choice===''?v.me.location:choice,place=C.places[key];
+ if(!place)return '';
+ const cfg=v.cfg||{};
+ const use=key==='clinic'?`붕대를 살 수 있습니다. 간호사와 치료제가 있으면 소지금 ${cfg.nursePrice??C.config.nursePrice}로 치료를 받아 체력을 최대 ${cfg.nurseHeal??C.config.nurseHeal} 회복합니다.`:destinationUses[key];
+ const effect=destinationRoleEffect(v.me,key,cfg),role=C.roles[v.me.role]?.name;
+ return `<div class="destination-description" aria-live="polite"><h3>${E(prefix+place.name)}</h3><p>${E(use||place.text||'')}</p>${effect&&role?`<p class="destination-role"><b>${E(role)}</b> · ${E(effect)}</p>`:''}</div>`;
+}
 /* 2026-11-28 관전하는 사람이 누를 수 있는 것: 화면 안에서만 바뀌는 단추 */const WATCH_LOCAL=new Set(['move-choice','move-home','pick-house','tab','feed-tab','people-tab','switch-slot','term','sound','close','leave','leave-confirm','again','archive','dismiss-end','consent-show','consent-hide','composition','newspaper','photo','will','cancel-picker']);
 const SCREEN_ACTS=new Set(['stay-here','action-group','scene-choice','trial-open','npc-menu','move-choice','move-home'/* 2026-11-25 주택가 → 집 목록 */,'call-help'/* 2026-11-25 쓰러진 사람 도움 청하기 */,'give-item'/* 2026-11-28 밤 회의 아이템 전달하기 */,'defend','protect','vote','consent-yes','consent-no','accept','reject','hazard','share','save-will','extend-time'/* 2026-11-25 C1 판: 재판 대화 [시간 30초 추가](사람 화면 시계 옆) */]);
 const screenDec=t=>String(t).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
@@ -505,10 +548,10 @@ const NoirScreen={
    else if(b.do==='npc-menu'){html=u.npcMenu(v);b.win={kind:'npc',options:(v.npcOptions||[]).map(o=>({value:o.topic,name:screenFlat(o.label)}))};kind='npc';}
    else if(b.do==='move-choice'&&!b.disabled){
      const place=d['data-place'];
-     html=(PUBLIC_USE[place]?'<p>'+E(PUBLIC_USE[place])+'</p>':'')+'<p>'+E(moveConfirmation(place))+'</p>';
+     html=destinationInfo(v,place)+'<p>'+E(moveConfirmation(place))+'</p>';
      kind='move';
    }
-   else if(b.do==='move-home'){html=u.homeDeck(v)+'<p>방문 확정</p>';b.win={kind:'house',options:u.homeList(v).map(h=>({value:h.id,name:h.name}))};kind='house';}
+   else if(b.do==='move-home'){html=destinationInfo(v,'home')+u.homeDeck(v)+'<p>방문 확정</p>';b.win={kind:'house',options:u.homeList(v).map(h=>({value:h.id,name:h.name}))};kind='house';}
    else if(b.do==='accept'){const o=(v.offers||[]).find(x=>x.id===d['data-id']);if(o?.kind==='help'&&o.request==='testimony')b.win={kind:'offer',facts:me.known.map(k=>({value:k.id,name:screenFlat(u.richText(k.text))}))};continue;}
    else continue;
    const t=screenText(html,ctx);if(b.win?.kind==='trial')b.win.checks=ctx.checks.slice(b.win.checksFrom);wins.push({b,t});}
