@@ -29,6 +29,16 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
  assert.ok(submit([]).error);
  assert.ok(submit(['갱도로 이동']).error);
  assert.equal(submit(['진료소로 이동']).req.action.place,'clinic');
+ for(const region of screen.buttons.filter(b=>b.do==='move-choice'&&!b.disabled)){
+   const block=screen.text.split('■ 창 · ['+region.name+']')[1].split('■ 창 · ')[0].trimEnd();
+   const displayed=block.split('\n').at(-1).trim();
+   assert.ok(!displayed.includes(' · 확정'));
+   const pick=label=>globalThis.NoirScreen.press(perspective,screen,{'버튼':region.name,'고른 것':[label]});
+   const destination=region.data['data-place'];
+   assert.deepEqual(pick(displayed).req.action,destination?{type:'move',place:destination}:{type:'stay'});
+   assert.deepEqual(pick(displayed+' · 확정').req.action,pick(displayed).req.action);
+   assert.ok(pick('확정').error);
+ }
  await click('move-home',{place:'home'});
  assert.match(ui.moveDeck(ui.now.view),/data-do="confirm-move" disabled/);
  await click('pick-house',{house:other.id});

@@ -501,7 +501,7 @@ const NoirScreen={
    else if(b.do==='npc-menu'){html=u.npcMenu(v);b.win={kind:'npc',options:(v.npcOptions||[]).map(o=>({value:o.topic,name:screenFlat(o.label)}))};kind='npc';}
    else if(b.do==='move-choice'&&!b.disabled){
      const place=d['data-place'];
-     html=(PUBLIC_USE[place]?'<p>'+E(PUBLIC_USE[place])+'</p>':'')+'<p>'+E(moveConfirmation(place))+' · 확정</p>';
+     html=(PUBLIC_USE[place]?'<p>'+E(PUBLIC_USE[place])+'</p>':'')+'<p>'+E(moveConfirmation(place))+'</p>';
      kind='move';
    }
    else if(b.do==='move-home'){html=u.homeDeck(v)+'<p>방문 확정</p>';b.win={kind:'house',options:u.homeList(v).map(h=>({value:h.id,name:h.name}))};kind='house';}
@@ -543,7 +543,8 @@ const NoirScreen={
    case 'extend-time':return {req:{type:'extend-time'}};
    case 'move-choice':{
      const place=d['data-place'];
-     if(!picks.includes(screenNorm(moveConfirmation(place))))return {error:'선택 후 '+moveConfirmation(place)+' 버튼으로 확정해 주세요.'};
+     const label=moveConfirmation(place);
+     if(!picks.includes(screenNorm(label))&&!picks.includes(screenNorm(label+' · 확정')))return {error:'선택 후 '+label+' 버튼으로 확정해 주세요.'};
      return A(place?{type:'move',place}:{type:'stay'},'small');
    }
    case 'defend':return {req:{type:'reaction',defense:d['data-defense']}};
