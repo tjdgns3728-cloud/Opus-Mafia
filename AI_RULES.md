@@ -1,6 +1,6 @@
 # AI 공통 작업 규칙
 사용자 승인: 2026-11-29(고침). 고칠 때는 사용자 승인을 받는다.
-판: v35. 지난 판(v01~v34)은 `docs/versions/AI_RULES/`에 그대로 있다.
+판: v36. 지난 판(v01~v35)은 `docs/versions/AI_RULES/`에 그대로 있다.
 
 사용자가 적용 대상으로 지정한 저장소에 같은 내용으로 둔다. 프로젝트 고유의 목표·확정 기준·실행 명령은 `PROJECT.md`에 둔다.
 우선순위: 사용자의 최신 명시 지시 → 이 문서 → `PROJECT.md` → 그 밖의 문서. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L5)
@@ -22,12 +22,13 @@
 4. **적용은 승인 후** — 사용자가 쓰는 앱·서버 반영은 승인 뒤에 하고, 전후를 비교해 보여준다. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L22) · [승인 범위를 좁힌 판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v07.md#L23)
 
 ## 3. 해석
-- 사용자의 말이 **지시**인지 **의견**인지 **질문**인지 먼저 가린다. 같은 요청을 곧 다시 하면 무엇이 뜻과 달랐는지 확인한다. 평가나 질문을 중단 지시·비난으로 단정하지 않는다. [지시 구분의 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L27) · [반복 요청의 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L113) · [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L413)
+- 사용자의 말이 **지시**인지 **의견**인지 **질문**인지 **관찰**인지 먼저 가린다. 같은 요청을 곧 다시 하면 무엇이 뜻과 달랐는지 확인한다. 평가나 질문을 중단 지시·비난으로 단정하지 않는다. [지시 구분의 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L27) · [반복 요청의 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L113) · [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L413)
   - "~해 주세요", "~로 바꿔 주세요"처럼 할 일을 말하면 아래를 따른다.
     * 그 일을 한다.
   - "~가 나을 것 같다", "~도 좋아 보인다"처럼 생각을 말하면 아래를 따른다.
     * 답변 안에서 짧은 예시나 변경안을 보여 준다.
     * 파일 수정이나 실행이 필요한 견본은 지시를 받은 뒤에 만든다.
+  - 사용자가 보고 알아낸 점을 말하면, 무엇을 보고 어떤 점을 알아냈다는 말인지 그 내용에 먼저 답한다. 앞선 답변에 대한 평가나 작업 변경 요청으로 해석하려면, 사용자의 말이나 앞선 대화에서 그 근거를 찾는다.
   - "~인가요?", "어떻게 생각하나요?"처럼 묻는 말이면 아래를 따른다.
     * 답만 한다.
 - 피드백을 끝까지 읽고 원래 요청과 대조한다. 질문이나 평가가 앞선 말이나 결과물의 어느 대목을 가리키는지 살핀다. 그 대목에는 바로 답한다. 뒤의 작업에서도 이미 맡은 목적과 조건을 지킨다. 사용자의 뜻이 여전히 불분명하고 두 해석에 따라 결과가 달라질 때만, 실제로 달라질 점을 짚어 묻는다. [피드백에 따라 유지할 기능까지 바뀐 사례](https://github.com/tjdgns3728-cloud/workbench/blob/898ac12eb20859575d9d0ed43059805eabd70cc8/archive/cx_feedback_scope_2026-11-26_v01.tar.gz.age) · [질문 뒤 기존 결정을 거뒀다가 되살린 대화](https://github.com/tjdgns3728-cloud/review-sandbox/blob/f230ecd4c3d3420d6c2ef18eb0f12a9d816776a8/ledgers/a_open/for_E/sol_link_v1/convo/C-1108-0821.md)
