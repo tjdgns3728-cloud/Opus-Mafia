@@ -247,8 +247,9 @@ class UI extends WebEngine.Component{
    const me=v.me;
    if(me.hp<=0||me.downed||me.masked)return '<p>다른 사람들이 갈 곳을 정하고 있습니다.</p>';
    const done=v.myMove!==undefined||v.ready;
-   const draft=this.moveDraft(v),place=done?(v.myMove??''):draft?.place,house=done?v.myMoveHouse:draft?.house;
-   const off=done?' disabled':'', houses=place==='home'?this.homeList(v):[];
+   const draft=this.moveDraft(v),preview=this.replay&&draft;
+   const recorded=done&&!preview,place=recorded?(v.myMove??''):draft?.place,house=recorded?v.myMoveHouse:draft?.house;
+   const off=done&&!this.replay?' disabled':'', houses=place==='home'?this.homeList(v):[];
    const houseName=houses.find(h=>h.id===house)?.name;
    const staying=place==='';
    const title=staying?'여기 머물기':C.places[place]?.name;
@@ -258,9 +259,11 @@ class UI extends WebEngine.Component{
      return button(here?'':key,p.name, key==='home'?'move-home':'move-choice',place===(here?'':key))+(here?'<small>지금 위치</small>':'');
    });
    if(me.location==='home'||C.places[me.location]?.secret)regions.push(button('','여기 머물기','move-choice',staying));
-   const chooseHouse=place==='home'&&!done?`<div class="destination-houses"><b>방문할 집</b>${houses.map(h=>`<button data-do="pick-house" data-house="${E(h.id)}" aria-pressed="${h.id===house}">${E(h.name)}</button>`).join('')}</div>`:'';
+   const chooseHouse=place==='home'&&!recorded?`<div class="destination-houses"><b>방문할 집</b>${houses.map(h=>`<button data-do="pick-house" data-house="${E(h.id)}" aria-pressed="${h.id===house}">${E(h.name)}</button>`).join('')}</div>`:'';
    const confirm=moveConfirmation(place);
-   const detail=done?(staying?'지금 자리에 머물기로 했습니다.':(houseName||title)+' 쪽으로 가기로 했습니다.'):PUBLIC_USE[place]||(place===undefined?(v.cfg?.moveSeconds??15)+'초 안에 정하지 않으면 여기 머뭅니다.':'');
+   let detail=PUBLIC_USE[place]||(place===undefined?(v.cfg?.moveSeconds??15)+'초 안에 정하지 않으면 여기 머뭅니다.':'');
+   if(recorded)detail=staying?'지금 자리에 머물기로 했습니다.':(houseName||title)+' 쪽으로 가기로 했습니다.';
+   if(preview)detail=['관전 중 고른 곳 · '+(houseName||title),detail].filter(Boolean).join('　');
    return `<section class="destination-panel" aria-label="이동 장소"><h2>어디로 이동할까요?</h2><div class="destination-list">${regions.map(row=>'<div>'+row+'</div>').join('')}</div>${chooseHouse}<div class="destination-footer"><p>${E(detail)}</p><button data-do="confirm-move" ${done||this.watchAll||place===undefined||place==='home'&&!house?'disabled':''}>${E(confirm)}</button></div></section>`;
  }
  voteOptions(v) {
@@ -366,7 +369,8 @@ class UI extends WebEngine.Component{
  if(['create','solo','join','watch-ai'].includes(a)){this.name=this.el('name').value.trim();if(!this.name)return this.toast('이름을 입력해 주세요.');localStorage.setItem('trpg:name',this.name);const count=Number(this.el('count').value),code=this.el('code').value;b.disabled=true;const ans=await this.call(async()=>{if(a==='join'){const j=await r.join(code,this.name);return j?.code==='watch_only'?r.join(code,this.name,{watch:true}):j;}return a==='watch-ai'?r.create(this.name,{watch:true}):r.create(this.name);});if(ans?.ok&&a==='solo')for(let i=1;i<count;i++)await this.call(()=>r.addBot());if(ans?.ok&&a==='watch-ai')for(let i=0;i<count;i++)await this.call(()=>r.addBot());return;}
  if(a==='add')return this.call(()=>r.addBot());if(a==='remove')return this.call(()=>r.removeBot());if(a==='start'){/* 2026-11-25 사람 자리 시민: 첫 클릭에 반응이 없어 보였다 — 누르자마자 잠그고 "시작하는 중…" */if(this.isStarting())return;this.startingAt=performance.now();this.render();const res=await this.call(()=>r.start());if(!res||res.ok===false){this.startingAt=0;this.render();}return;}if(a==='leave'){if(v&&!v.result){this.overlay='<div class="overlay"><div><h2>판에서 나갑니까?</h2><p>다른 주민의 판은 계속됩니다.</p><button data-do="leave-confirm">나가기</button><button data-do="close">계속하기</button></div></div>';this.render();return;}await r.leave();this.now=null;this.render();return;}if(a==='leave-confirm'){await r.leave();this.overlay=null;this.now=null;this.render();return;}if(a==='close'){this.overlay=null;this.render();return;}
  if(a==='scene-next'){const next=v.sceneGuide?.options[Number(b.dataset.index)];if(next){this.setSlot(next.slot,false);await this.action({...next.action,label:next.label},next.slot);}return;}if(a==='scene-choice'){const choice=this.optionsBySlot[b.dataset.slot][Number(b.dataset.index)];this.actionPicker={type:'scene',sceneKey:choice.sceneKey,eventId:choice.eventId,pathIndex:choice.pathIndex,epoch:v.epoch,stage:v.stage,slot:b.dataset.slot};this.render();return;}if(a==='switch-slot'){this.setSlot(b.dataset.slot);return;}if(a==='extend-time'){await this.call(()=>this.engine.room.act({type:'extend-time'}));this.render();return;}if(a==='move-choice'||a==='move-home'||a==='pick-house'){
-   if(v.stage!=='move'||v.myMove!==undefined||v.ready)return;
+   if(v.stage!=='move'||(!this.replay&&(v.myMove!==undefined||v.ready)))return;
+   this.replay?.stop();
    const place=a==='pick-house'?'home':b.dataset.place;
    this.destination={seat:v.me.id,epoch:v.epoch,day:v.day,turn:v.turn,place,house:a==='pick-house'?b.dataset.house:null};
    this.render();return;
