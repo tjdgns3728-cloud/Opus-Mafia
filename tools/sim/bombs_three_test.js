@@ -15,4 +15,7 @@ for(const [seed,n] of [[61,8],[62,8],[63,11]]){const s=game(seed,n),q=s.scenario
  const known=(s.feed||[]).filter(e=>e.to?.includes(gf.id)).map(e=>e.text).join(' ')+JSON.stringify(gf.known||[]);ok(/폭약 세 개를 가져왔/.test(known),'대부가 아는 작전 글: 세 개를 가져왔고 하나는 대부 품에');}
 {const flow=fs.readFileSync(path.join(dir,'08StoryFlow.js'),'utf8'),sc=fs.readFileSync(path.join(dir,'05Scenarios.js'),'utf8'),inc=fs.readFileSync(path.join(dir,'04Incidents.js'),'utf8');
  for(const [name,t] of [['08StoryFlow',flow],['05Scenarios',sc],['04Incidents',inc]])ok(!/폭약 (두 개가 없|2개가 없|2개 없|두 개는 모두|2개 모두|2개를 찾|두 개를 모두|두 개가 회관)/.test(t)&&!/없어진 폭약 (2개|두 개)/.test(t),name+': 없어진·회수한 폭약 수를 둘로 말하는 글 없음');
- ok(/'세 개의 행방'/.test(flow)&&/\/세 개\/\.test/.test(flow),'대부 안내 「세 개의 행방」, 화약고 안내가 "세 개" 글을 알아봄');}
+ const s=game(64),actor=s.players.find(p=>p.team==='town'),away=s.players.find(p=>p!==actor&&p.team==='town');
+ C.emit(s,[actor.id],'story','도일의 말: 폭약 세 개가 없어졌소.');
+ const guide=p=>S.placeGuide(s,p).places.warehouse.why;
+ ok(guide(actor).includes('세 개가 없어졌다는')&&!guide(away).includes('세 개가 없어졌다는'),'도일의 말을 들은 주민의 화약고 안내에만 없어진 폭약 수가 실림');}

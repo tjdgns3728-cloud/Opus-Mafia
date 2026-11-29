@@ -13,4 +13,4 @@ C.resolveBig(s,rng);const c=s.cases.find(c=>c.target===T.id&&!c.caught);
 ok(!!c,'재판 신청이 생김');const texts=(c?.evidence||[]).map(e=>e.text);
 ok(texts.length===3&&new Set(texts).size===2,'같은 목격자의 중복은 한 번, 다른 목격자는 따로: 근거 '+texts.length+'건 · '+texts.join(' | '));
 const ui=fs.readFileSync(path.join(dir,'20Interface.js'),'utf8');ok(ui.includes("return kn===k.source?'':' · '+kn;"),'근거 머리 글에서 출처와 같은 갈래 이름(직접 목격 · 직접 목격)을 되풀이하지 않음');
-ok(ui.includes('최근 기록이 위에 있습니다.')&&ui.includes("p.known.map((k,i)=>[k,i]).reverse()"),'수첩: 최근 기록이 위, 번호는 그대로');
+ok(ui.includes("p.known.map((k,i)=>[k,i]).reverse()"),'수첩: 최근 기록이 위, 번호는 그대로');

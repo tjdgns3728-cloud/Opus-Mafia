@@ -26,8 +26,8 @@ s.day=3;ok(!!opt(b),'다음 날에는 다시 청할 수 있음');s.day=2;
 
 // 4. 성공하면 열쇠는 쥔 채로 화약고를 함께 열어 보여 준다
 const before=s.feed.length;S.resolve(s,a,opt(a),hi);
-ok(/화약고 문을 엽니다/.test(mine(a))&&/열쇠는 다시 도일의 허리춤으로/.test(mine(a)),'성공하면 함께 열어 보여 주고 열쇠는 도일이 다시 가져감');
-ok(a.known.some(k=>/도일과 함께 본 화약고/.test(String(k.text))),'본 것이 수첩에 적힘');
+ok(/도일이 자기 열쇠로 화약고를 열었다/.test(mine(a))&&mine(a).includes('폭약 '+s.scenario.bombs.length+'개 자리가 비었고'),'성공하면 함께 열어 보여 주고 열쇠는 도일이 다시 가져감');
+ok(a.known.some(k=>k.source==='도일과 함께 본 화약고'&&k.kind==='observed'&&k.text.includes('자물쇠에 긁힌 자국은 없다')),'본 것이 수첩에 적힘');
 ok(!a.items?.key&&!a.items?.magazineKey,'열쇠를 받지 않음');
 ok(!opt(a),'이미 본 사람에게는 다시 나오지 않음');
 ok(!s.feed.slice(before).some(e=>e.to.includes(c.id)),'다른 곳에 있는 사람에게는 아무것도 전해지지 않음');

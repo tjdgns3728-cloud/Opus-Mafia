@@ -29,7 +29,7 @@ function panel(v, tab) {
 s.stage = 'opening';
 let v = seat();
 let text = screen.read(v).text;
-assert.match(text, /곧 회관에서 모두와 이야기합니다/);
+assert.match(text, /지금 회관에서 모두와 대화할 수 있습니다/);
 assert.doesNotMatch(text, /장소 사이 거리\(1 가까움|시작 직업은 진영별 배정|노조를 넘긴 도일|문이나 자물쇠를 여는 열쇠/);
 assert.match(panel(v,'rules'), /data-tab="rules-full"/);
 assert.match(panel(v,'rules-full'), /data-tab="rules"/);

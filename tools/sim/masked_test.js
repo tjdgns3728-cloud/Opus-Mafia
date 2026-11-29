@@ -20,10 +20,11 @@ ok(S.choices(s,gf,'big').some(a=>a.verb==='threatNpc'&&a.npc==='barkeep'&&a.labe
 // 3. 끌어들이기 전에는 간호사가 약상자 귀띔을 하고, 끌어들인 뒤에는 하지 않는다
 s.scenario.spots=['medbox','barrel'];s.scenario.rumor={...s.scenario.rumor,medbox:true,barrel:true};/* 간호사가 약상자 이야기를 하는 판 */const [tA,tB,tC,tD]=town;tA.location='clinic';S.arrival(s,tA);/* 2026-11-23: NPC 말은 묻는 작은 행동 때만 */S.askNpc(s,tA,'nurse');ok(tA.npcHeard.includes('lead:medbox'),'끌어들이기 전: 간호사에게 물으면 약상자 이야기를 함');
 // 4. 술집 주인 끌어들이기(실패 → 성공)
-gf.faceCover=s.epoch;S.resolve(s,gf,optB,lo);gf.faceCover=null;/* 얼굴을 가리고 권해 거절당함(고발 대신 말만 퍼짐) */ok(!st.npcs.barkeep.recruited&&got(gf,/내 술집에서 그런 말 마시오/),'실패하면 술집 주인의 거절 대사');
+const reply=(p,re)=>C.view(s,p.id).feed.some(e=>e.roll?.dialogue&&re.test(e.roll.dialogue));
+gf.faceCover=s.epoch;S.resolve(s,gf,optB,lo);gf.faceCover=null;/* 얼굴을 가리고 권해 거절당함(고발 대신 말만 퍼짐) */ok(!st.npcs.barkeep.recruited&&reply(gf,/내 술집에서 그런 말 마시오/)&&!town.some(t=>reply(t,/내 술집에서 그런 말 마시오/)),'실패하면 술집 주인의 거절 대사');
 S.resolve(s,gf,S.choices(s,gf,'big').find(a=>a.verb==='recruitNpc'&&a.npc==='barkeep'),hi);/* 2026-11-19: 판정은 한 번, 성공하면 바로 넘어옴 */
 ok(st.npcs.barkeep.recruited&&st.recruitWins===1,'성공하면 우리 편, 성공 1번');
-ok(got(gf,/내 귀는 당신들 것이오/)&&!got(gf,/외상만 지워 준다면/)&&got(gf,/내일 아침부터 어제 술집에 누가 왔는지/),'성공 대사(돈을 받는 말 없이)와 해 줄 일');
+ok(reply(gf,/내 귀는 당신들 것이오/)&&!reply(gf,/외상만 지워 준다면/)&&got(gf,/내일 아침부터 어제 술집에 누가 왔는지/),'성공 대사(돈을 받는 말 없이)와 해 줄 일');
 /* 2026-11-16부터 흔적은 후보 셋 가운데 하나(또는 없음) */ok(st.artifacts.some(a=>a.kind==='trace'&&['지워진 외상 장부','새 술통','영수증 조각'].includes(a.title)),'술집 주인을 끌어들이면 그 사람의 흔적 후보 가운데 하나가 남음');
 // 술집 주인은 남이 물으면 우리 편 이름을 뺀다
 tB.location='tavern';s.events.push({type:'move',day:s.day,turn:1,location:'tavern',actor:mf.id},{type:'move',day:s.day,turn:1,location:'tavern',actor:tC.id});
@@ -66,7 +67,7 @@ ok(C.canWatch(s,mf,gf)&&!C.canWatch(s,mf,tB),'죽은 마피아는 같은 편의 
 const tE=town.find(p=>p.hp>0&&p.location==='home');/* 2026-11-23: NPC 말은 묻는 작은 행동 때만 */if(tE)S.askNpc(s,tE,'landlady');ok(!!tE&&got(tE,/얼굴을 천으로 가린 낯선 사내가 주택가 골목을 지나갔다/),'하숙집 주인에게 물으면 복면 사내를 본 이야기를 함');
 // 12. 복면 조직원이 숨지면 이튿날 시신 이야기
 m.hp=0;m.downed=null;C.death(s,m,'공격');ok(m.hp===0&&!m.downed&&m.deathCause,'복면 조직원은 쓰러짐 없이 바로 숨짐');
-s.turn=2;S.nextChapter(s);C.nextTurn(s);S.nextChapter(s);ok(s.scenario.continuation.placeScenes.some(e=>/얼굴을 가린 낯선 사내의 시신 발견/.test(e.text)),'이튿날 아침 복면 사내의 시신 이야기');
+s.turn=2;S.nextChapter(s);C.nextTurn(s);S.nextChapter(s);ok(s.scenario.continuation.placeScenes.some(e=>/복면 차림의 시신이 발견/.test(e.text)),'이튿날 아침 복면 사내의 시신 이야기');
 // 13. 끌어들이기 두 번이 더 쌓이면, 다시 죽은 자리가 새 조직원을 맡는다
 s.turn=1;s.stage='plan';gf.location='chapel';S.resolve(s,gf,S.choices(s,gf,'big').find(a=>a.verb==='recruitNpc'&&a.npc==='bellringer'),hi);ok(st.artifacts.some(a=>a.kind==='trace'&&['새 종줄','묵직한 헌금함','이름 적힌 쪽지'].includes(a.title)),'종지기를 끌어들이면 새 종줄 흔적');
 gf.location='home';S.resolve(s,gf,S.choices(s,gf,'big').find(a=>a.verb==='recruitNpc'&&a.npc==='landlady'),hi);ok(got(gf,/오늘 밤 마을 밖에서 얼굴을 가린 조직원이 본거지로 옵니다/),'네 번째 성공: 오늘 밤 새 조직원이 온다고 알림');

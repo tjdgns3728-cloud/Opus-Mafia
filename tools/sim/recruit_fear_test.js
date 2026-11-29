@@ -29,7 +29,7 @@ const mid=v=>()=>v;/* 주사위 = 1+floor(v*10) */const rollOf=(s,p,label)=>s.fe
 {const s=fresh(),{mf:gf}=roles(s);/* 고발을 보는 시험: 대행자 */s.scenario.mineClosed=false;gf.location='tavern';const n=s.scenario.continuation.npcs.barkeep;n.location='tavern';
  ok(!big(s,gf).some(a=>a.verb==='recruitNpcPaid'),'돈을 쥐여 주며 끌어들이기는 없음');
  S.resolve(s,gf,find(s,gf,'recruitNpc','barkeep'),mid(0.85));const r1=rollOf(s,gf,'술집 주인 끌어들이기');
- ok(r1&&r1.difficulty===10&&!n.recruited&&n.refusals===1&&got(s,gf,/흔들릴 까닭이 없어 보입니다/),'아무것도 하지 않았으면 난이도 10(설득은 더하지 않음): 주사위 9면 거절(판정은 함)');
+ ok(r1&&r1.difficulty===10&&!n.recruited&&n.refusals===1&&got(s,gf,/영입을 거절했습니다/),'아무것도 하지 않았으면 난이도 10(설득은 더하지 않음): 주사위 9면 거절(판정은 함)');
  const c=s.cases.find(c=>c.target===gf.id&&c.by==='barkeep');ok(!!c&&c.npcKind==='recruit'&&c.caught,'맨얼굴로 권했다 거절당하면 공포 0인 술집 주인이 고발');
  const s2=fresh(),g2=roles(s2).gf;s2.scenario.mineClosed=false;g2.location='tavern';const n2=s2.scenario.continuation.npcs.barkeep;n2.location='tavern';S.resolve(s2,g2,find(s2,g2,'recruitNpc','barkeep'),hi);
  ok(n2.recruited,'아무것도 하지 않았어도 주사위 10이면 넘어옴(10%)');
@@ -57,8 +57,8 @@ const mid=v=>()=>v;/* 주사위 = 1+floor(v*10) */const rollOf=(s,p,label)=>s.fe
   s.scenario.mineClosed=how==='shaken';if(how==='pressure')n.pressure=3;if(how==='fear')n.fear=6;
   const a=find(s,gf,'recruitNpc','landlady');if(!a){ok(false,'하숙집 주인 끌어들이기 선택지 없음('+how+')');continue;}
   S.resolve(s,gf,a,hi);
-  const said=s.feed.filter(e=>e.to?.includes(gf.id)).map(e=>String(e.text)).join(' ');lines.push(said);
-  ok(n.recruited&&/낮은 목소리로 말합니다/.test(said),'하숙집 주인: '+how+'로 흔들렸을 때 마피아의 말과 함께 넘어옴');}
+  const event=s.feed.find(e=>e.to?.includes(gf.id)&&e.roll?.dialogue);const said=event?.roll.dialogue||'';lines.push(said);
+  ok(n.recruited&&event?.text.includes('마피아 편이 됐습니다.')&&said.length>0,'하숙집 주인: '+how+'로 흔들렸을 때 마피아의 말과 함께 넘어옴');}
  ok(/창문은 갈면 그만이지/.test(lines[0])&&/하숙비 낼 광부도 없겠군/.test(lines[1])&&/문단속만으로 되겠소/.test(lines[2]),'까닭마다 마피아의 말이 다름(창문 협박 / 갱도가 닫힘 / 겁)');
  ok(new Set(lines.map(t=>(t.match(/\.\.\.|…[^"]*"/g)||[]).join())).size===3,'까닭마다 NPC의 대답이 다름');
  ok(!lines.some(t=>/하숙비만 채워 준다면|외상만 지워|임금만 나온다면|들여 준다면|배가 고프오/.test(t)),'돈을 받는 말이 없음');}

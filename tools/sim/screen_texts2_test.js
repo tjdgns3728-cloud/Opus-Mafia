@@ -11,8 +11,8 @@ const ok=(c,m)=>{console.log((c?'통과 ':'실패 ')+m);if(!c)process.exitCode=1
 let x=97;const rng=()=>{x=(x*16807)%2147483647;return x/2147483647;};
 const fresh=()=>{const s=C.create(['가람','나래','다온','라희','마루','바다','사랑','아름'].map((n,i)=>({id:'p'+i,name:n,bot:true})),rng);S.start(s);s.day=3;s.turn=0;s.stage='small';for(const p of s.players){p.location='hall';p.houseId=null;p.hidden=false;p.used={big:false,small:false};}return s;};
 // 1
-ok(ui.includes('<small>유죄 표가 무죄 표보다 많고 투표한 사람(기권 포함)의 과반이면 피고는 처형되고, 아니면 풀려납니다.</small>')&&!ui.includes('무죄 표보다 많으면 피고는 처형되고'),'재판 머리글: 유죄가 많고 투표한 사람의 과반이면 처형(옛 규칙 글 없음)');
-{const s=fresh();s.stage='vote';s.opened=0;const T=s.players[0];s.trial={id:'c1',target:T.id,by:s.players[1].id,reason:'시험',evidence:[],votes:{}};const v=C.view(s,s.players[2].id),scr=NS.read(v);ok(/투표한 사람\(기권 포함\)의 과반이면 피고는 처형/.test(scr.text),'AI 화면에도 같은 재판 머리글');}
+ok(ui.includes('<small>유죄가 투표자 과반이면 처형합니다. 기권도 투표자에 포함됩니다.</small>')&&!ui.includes('무죄 표보다 많으면 피고는 처형되고'),'재판 머리글: 유죄가 많고 투표한 사람의 과반이면 처형(옛 규칙 글 없음)');
+{const s=fresh();s.stage='vote';s.opened=0;const T=s.players[0];s.trial={id:'c1',target:T.id,by:s.players[1].id,reason:'시험',evidence:[],votes:{}};const v=C.view(s,s.players[2].id),scr=NS.read(v);ok(/유죄가 투표자 과반이면 처형합니다. 기권도 투표자에 포함됩니다/.test(scr.text),'AI 화면에도 같은 재판 머리글');}
 // 2
 {const mk=(g,n,a)=>{const s=fresh();s.stage='vote';const T=s.players[0];s.trial={id:'c1',target:T.id,by:s.players[1].id,reason:'시험',evidence:[],votes:{}};let k=1;for(let i=0;i<g;i++)s.trial.votes[s.players[k++].id]='guilty';for(let i=0;i<n;i++)s.trial.votes[s.players[k++].id]='innocent';for(let i=0;i<a;i++)s.trial.votes[s.players[k++].id]='abstain';s.cases.push({...s.trial,day:s.day,closed:false});const n0=s.feed.length;C.judge(s);return s.feed.slice(n0).map(e=>e.text||'').find(t=>t.includes('→'))||'';};
  const a=mk(1,0,2),b=mk(4,1,2),c=mk(0,3,0),d=mk(3,1,3);

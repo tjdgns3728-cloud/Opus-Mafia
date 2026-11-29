@@ -38,5 +38,5 @@ const humanHtml=v=>{const u=Object.create(UI.prototype);Object.assign(u,{now:{vi
  const scr=NS.read(v);ok(/조용하면 0:30 뒤 재판 대화 끝/.test(scr.text),'AI 화면에도 같은 안내');
  const v2=C.view(s,'p3');ok(v2.trial?.quiet?.left===30,'AI 자리 화면 정보도 같음');}
 // 8) 규칙 글
-{const ui=fs.readFileSync(path.join(dir,'20Interface.js'),'utf8'),w=fs.readFileSync(path.join(dir,'00World.js'),'utf8');ok(ui.includes('③ 재판 대화 3분(1분 뒤 25초 동안 아무도 말하지 않으면 끝)')&&ui.includes('재판 도입 뒤 대화 3분(한 사람이 한 번 30초 추가 가능, 1분 뒤 25초 동안 아무도 말하지 않으면 끝)'),'규칙 글 두 곳');ok(w.includes('재판 대화 3분(한 사람이 한 번씩 30초 연장, 1분 뒤 25초 동안 아무도 말하지 않으면 끝)'),'진행 글');ok(C.config.trialMinSeconds===60&&C.config.trialQuietSeconds===25,'설정 값 60·25');}
+{const ui=fs.readFileSync(path.join(dir,'20Interface.js'),'utf8'),w=fs.readFileSync(path.join(dir,'00World.js'),'utf8');ok(ui.includes('③ 재판 대화 3분(1분 뒤 25초 동안 아무도 말하지 않으면 끝)')&&ui.includes('재판 도입 뒤 대화 3분(한 사람이 한 번 30초 추가 가능, 1분 뒤 25초 동안 아무도 말하지 않으면 끝)'),'규칙 글 두 곳');ok(w.includes('재판이 열렸습니다.')&&!w.includes('재판 대화 3분(한 사람이 한 번씩 30초 연장, 1분 뒤 25초 동안 아무도 말하지 않으면 끝)'),'개정 알림에 시간 규칙을 반복하지 않음');ok(C.config.trialMinSeconds===60&&C.config.trialQuietSeconds===25,'설정 값 60·25');}
 try{fs.unlinkSync(tmp);}catch{}

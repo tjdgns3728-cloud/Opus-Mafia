@@ -17,7 +17,7 @@ let x = 97; const rng = () => { x = (x * 16807) % 2147483647; return x / 2147483
   const v = C.view(s, 'p0');
   ok(/모두 확인하면 다음으로/.test(v.progress.label) && v.progress.done === 1 && v.progress.total === 2 && !v.progress.private, '진행 칸: 사람 자리 2명 중 1명 확인 — ' + v.progress.label + ' ' + v.progress.done + '/' + v.progress.total);
   const scr = NS.read(v).text;
-  ok(/시간이 끝나거나 사람 플레이어가 모두 확인을 누르면 다음으로 넘어갑니다/.test(scr), '화면 글: 시간이 끝나거나 모두 확인하면 넘어간다는 안내');
+  ok(/시간이 끝나면 다음으로 넘어갑니다. 참가자가 모두 확인하면 바로 넘어갑니다/.test(scr), '화면 글: 시간이 끝나거나 모두 확인하면 넘어간다는 안내');
   // 사람 화면의 확인 단추(AI 화면 글에는 이 단추가 원래 없음)
   const u = Object.create(UI.prototype), btn = () => (u.actionPanel(C.view(s, 'p0')).match(/<button class="ready gold"[^>]*>[^<]*<\/button>/) || [''])[0];
   s.ready = [];

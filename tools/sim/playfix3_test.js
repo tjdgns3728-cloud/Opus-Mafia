@@ -13,7 +13,7 @@ const role=(s,r)=>s.players.find(p=>p.role===r);
 // 1. 직업의 기본 안내('갱도가 닫힘' 상황 글)는 폭약이 옮겨졌어도 둘째 날 아침에 먼저 나온다
 {const s=game();const gf=role(s,'godfather'),mf=role(s,'mafioso');advance(s,{day:2,turn:0},s=>{if(s.day===1&&s.turn===0)for(const b of s.scenario.bombs)b.where='carry:'+gf.id;});
  const t=s.feed.filter(e=>e.to.includes(mf.id)&&e.source==='story/story_jobs.md'&&parseInt(e.time,10)===2).map(e=>e.text).join('\n');
- /* 2026-11-24 새 방향: 직업 이야기 단락 대신 상황 한 줄 */ok(/갱도 폐쇄/.test(t),'대행자: 둘째 날 아침에 갱도 상황이 나옴');
+ /* 2026-11-24 새 방향: 직업 이야기 단락 대신 상황 한 줄 */ok(/광부들이 없어진 폭약을 찾고/.test(t),'대행자: 둘째 날 아침에 갱도 상황이 나옴');
  advance(s,{day:3,turn:0});ok(s.feed.some(e=>e.to.includes(mf.id)&&parseInt(e.time,10)<=3&&/폭약 위치: .*의 품에 3개/.test(e.text)/* 2026-11-28 폭약 3개를 모두 대부 품으로 옮긴 경우 */),'대행자: 아침에 폭약이 지금 누구 품에 있는지 나옴');}
 // 2. 아침에 아무도 없을 때 생긴 장면(도일의 협박장 공개)은 그 턴에 그곳에 오는 사람이 본다
 {const s=game();advance(s,{day:1,turn:0})/* 2026-11-25 낮이 한 번: 예전 낮 2 → 낮 */;s.scenario.doyle.threatened=true;advance(s,{day:2,turn:0});const p=s.players.find(p=>p.team==='town');ok(!seen(s,p,/도일이 협박장 공개/),'아침에 집에 있던 사람은 아직 못 봄');p.location='hall';S.arrival(s,p);ok(seen(s,p,/도일이 협박장 공개/),'아침에 회관으로 온 사람은 도일의 협박장 공개를 봄');S.arrival(s,p);ok(count(s,p,/도일이 협박장 공개/)===1,'한 번만 봄');}
@@ -22,8 +22,8 @@ const role=(s,r)=>s.players.find(p=>p.role===r);
 // 4. 마피아가 혼자 남으면 '같은 편과 모였습니다', '30초 의논'이 나오지 않는다
 {const s=game();const gf=role(s,'godfather'),mf=role(s,'mafioso');gf.hp=0;C.death?.(s,gf,'시험');advance(s,{day:1,turn:2});const night=s.feed.filter(e=>e.to.includes(mf.id)&&/본거지/.test(e.text)).at(-1)?.text||'';ok(/같은 편 없음/.test(night)&&!/같은 편과 30초/.test(night),'혼자 남은 마피아의 밤 글');}
 // 5. 아이가 같은 말을 두 번 하지 않는다
-{const s=game();s.scenario.spots=['chapel','cart'];s.scenario.rumor={...s.scenario.rumor,chapel:true,child:'chapel'};/* 아이가 교회를 본 판 */const p=s.players.find(p=>p.team==='town');advance(s,{day:1,turn:0})/* 2026-11-25 낮이 한 번: 예전 낮 2 → 낮 */;p.location='home';S.arrival(s,p);/* 2026-11-23: NPC 말은 묻는 작은 행동 때만 */S.askNpc(s,p,'child');ok(seen(s,p,/교회 쪽으로 갔다/),'첫날 주택가: 아이에게 물으면 방향만(2026-11-19)');advance(s,{day:2,turn:0});p.location='home';S.arrival(s,p);ok(S.choices(s,p,'small').some(a=>a.incident==='childWitness'&&a.branch==='ask'),'첫날 직접 들었어도 둘째 날 얼굴을 봤는지 물을 수 있음');
- const s2=game();s2.scenario.spots=['chapel','cart'];const p2=s2.players.find(p=>p.team==='town');advance(s2,{day:2,turn:0});p2.location='home';S.arrival(s2,p2);S.arrival(s2,p2);ok(s2.feed.filter(e=>e.to.includes(p2.id)&&e.incident==='childWitness'&&e.text==='아이의 말: '+S.childReport(s2)).length===1,'둘째 날 처음 주택가에 오면 아이의 말이 한 번만 나옴');}
+{const s=game();s.scenario.spots=['chapel','cart'];s.scenario.rumor={...s.scenario.rumor,chapel:true,child:'chapel'};/* 아이가 교회를 본 판 */const p=s.players.find(p=>p.team==='town');advance(s,{day:1,turn:0})/* 2026-11-25 낮이 한 번: 예전 낮 2 → 낮 */;p.location='home';S.arrival(s,p);/* 2026-11-23: NPC 말은 묻는 작은 행동 때만 */S.askNpc(s,p,'child');ok(seen(s,p,/교회 쪽으로 갔다/),'첫날 주택가: 아이에게 물으면 방향만(2026-11-19)');advance(s,{day:2,turn:0});p.location='home';S.arrival(s,p);ok(S.choices(s,p,'small').some(a=>a.incident==='childWitness'&&a.branch==='ask'),'첫날 혼자 들었어도 둘째 날 사람들과 함께 증언을 들을 수 있음');
+ const s2=game();s2.scenario.spots=['chapel','cart'];const p2=s2.players.find(p=>p.team==='town');advance(s2,{day:2,turn:0});p2.location='home';S.arrival(s2,p2);S.arrival(s2,p2);ok(s2.feed.filter(e=>e.to.includes(p2.id)&&e.incident==='childWitness'&&e.text.includes('지나간 사람을 봤다고')).length===1,'둘째 날 주택가의 목격자 안내는 한 번만 나옴');}
 // 6. 재판 신청 이유 끝에 마침표가 두 번 찍히지 않는다
 {const s=game();const a=s.players.find(p=>p.team==='town'),t=s.players.find(p=>p.id!==a.id);s.stage='plan';const err=C.queue(s,a.id,{type:'file',target:t.id,reason:'단검으로 공격했습니다.'});if(!err){C.resolveBig(s,s.rng);}const note=s.feed.filter(e=>/공식 재판 신청/.test(e.text)).at(-1)?.text;ok(note?!/[^.]\.\.(?!\.)/.test(note):true,'재판 신청 글에 마침표 두 번 없음'+(note?'':' (신청 글을 만들지 못해 건너뜀: '+err+')'));}
 // 7. 자기 상처를 치료하면 '자기 상처'

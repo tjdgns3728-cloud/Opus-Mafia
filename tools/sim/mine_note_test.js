@@ -6,7 +6,7 @@ for(const f of ['00World','01Narrative','02Press','04Incidents','05Scenarios','0
 globalThis.WebEngine={room(){},Component:class{},define(){}};for(const f of ['03Visuals','20Interface'])new Function('WebEngine',fs.readFileSync(path.join(dir,f+'.js'),'utf8'))(globalThis.WebEngine);
 const C=globalThis.NoirTRPG,S=globalThis.NoirScenarios,NS=globalThis.NoirScreen;
 const ok=(c,m)=>{console.log((c?'통과 ':'실패 ')+m);if(!c)process.exitCode=1;};
-const NOTE='마을의 일터입니다. 갱도가 닫히면 품삯이 끊긴 주민들이 마피아에게 쉽게 넘어갑니다.';
+const NOTE='화약고가 있는 곳. 갱도가 닫히면 품삯이 끊긴 주민은 마피아에 영입되기 쉽습니다.';
 let x=71;const rng=()=>{x=(x*16807)%2147483647;return x/2147483647;};
 const s=C.create(['가람','나래','다온','라희','마루','바다','사랑','아라'].map((n,i)=>({id:'p'+i,name:n,bot:true})),rng);S.start(s,rng);S.afterGathering?.(s);
 s.day=2;s.turn=0;s.stage='plan';for(const o of s.players){o.location='hall';o.used={big:false,small:false};}

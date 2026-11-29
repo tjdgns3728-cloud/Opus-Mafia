@@ -3,7 +3,7 @@ const path=require('path'),fs=require('fs');const dir=path.join(path.resolve(pro
 for(const f of ['00World','01Narrative','02Press','04Incidents','05Scenarios','06StoryDirector','07StoryActions','08StoryFlow'])require(path.join(dir,f+'.js'));
 const C=globalThis.NoirTRPG,S=globalThis.NoirScenarios;
 const ok=(c,m)=>{console.log((c?'통과 ':'실패 ')+m);if(!c)process.exitCode=1;};
-const GUIDE='방금 본 장면이 수첩에 목격 기록으로 남았습니다. 재판을 신청할 때 근거로 고를 수 있습니다.';
+const GUIDE='방금 본 장면이 내 단서에 남았습니다. 재판을 신청할 때 근거로 고를 수 있습니다.';
 // 회관에 넷을 모아 두고 한 사람이 다른 사람을 공격한다. hp: 맞는 사람의 체력, hidden: 숨은 자리에서 권총을 쏴 아무도 쏜 사람을 못 보게(단검은 휘두르는 순간 드러난다)
 function fight(seed0,{hp=10,hidden=false}={}){let seed=seed0;const rng=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
  const s=C.create(Array.from({length:4},(_,i)=>({id:'p'+i,name:['가람','나래','다온','라희'][i],bot:true})),rng);S.start(s);S.afterGathering?.(s);

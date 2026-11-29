@@ -22,8 +22,8 @@ for(const [spot,place,npc] of [['chapel','chapel','bellringer'],['cart','warehou
  assert(s.feed.some(e=>e.to.includes(third.id)&&e.roll?.label==='숨긴 곳 살피기'&&e.roll.success));
  assert(p.known.some(k=>k.spotLead?.source?.startsWith('act:')));
  const next=game(),w=next.players.find(o=>o.team==='town'),D=global.NoirStory;next.day=2;next.epoch++;next.turn=0;next.scenario.rumor.child=spot;w.location='home';D.refreshIncidents(next);
- const earlier=w.known.length;const ask=S.choices(next,w,'small').find(a=>a.incident==='childWitness'&&a.branch==='ask');assert(ask);assert.equal(ask.hint,'아이의 말: '+S.childReport(next));S.resolve(next,w,ask,()=>0.9);
- const follow=w.known.slice(earlier).find(k=>k.origin===S.childOrigin(next));assert(follow);assert.equal(follow.text,ask.hint);assert.equal(follow.kind,'claim');assert(!/꾸러미|긴 외투|큰 사람/.test(follow.text));
+ const earlier=w.known.length;const ask=S.choices(next,w,'small').find(a=>a.incident==='childWitness'&&a.branch==='ask');assert(ask);assert(!ask.hint.includes(S.childReport(next)));S.resolve(next,w,ask,()=>0.9);
+ const follow=w.known.slice(earlier).find(k=>k.origin===S.childOrigin(next));assert(follow);assert.equal(follow.text,'아이의 말: '+S.childReport(next));assert.equal(follow.kind,'claim');assert(!/꾸러미|긴 외투|큰 사람/.test(follow.text));
  w.location=place;assert(!search(next,w,spot));S.hearSearchTip(w,{chapel:'종탑 아래',cart:'맨 안쪽 광차',barrel:'빈 술통',medbox:'창고 약상자'}[spot]);assert.match(search(next,w,spot).label,/단서 0개/);
  console.log(spot,child.text,lead.text,'→',third.known.at(-1).text);
 }
