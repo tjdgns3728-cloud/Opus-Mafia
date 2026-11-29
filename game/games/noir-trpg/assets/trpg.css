@@ -340,16 +340,28 @@ nav button{min-height:40px;font-size:12px}
  background:var(--panel,#201f20);border:1px solid var(--line,#514b40);
 }
 .destination-panel h2,.destination-footer p{margin:0;font-size:inherit}
-.destination-list,.destination-houses{overflow:auto;min-height:0;overscroll-behavior:contain}
+.destination-list,.destination-details{overflow:auto;min-height:0;overscroll-behavior:contain}
 .destination-list{flex:1 1 auto}
 .destination-list>div{position:relative}
 .destination-list>div>button{width:100%;min-height:32px;text-align:left;padding:4px 12px;margin:0}
 .destination-list small{position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none}
-.destination-houses{flex:0 1 auto;max-height:32%}
+.destination-details{flex:0 1 auto;max-height:48%;padding:8px 10px;border-top:1px solid var(--line,#514b40);background:var(--panel,#201f20)}
+.destination-description h3,.destination-description p{margin:0;line-height:1.45;overflow-wrap:anywhere}
+.destination-description h3{font-size:1em;color:var(--gold,#e6c870)}
+.destination-description p,.destination-houses{margin-top:4px}
+.destination-role b{color:var(--paper,#e3d8be)}
 .destination-houses b{display:block}
 .destination-panel [aria-pressed=true]{border-color:var(--gold,#bca574);color:var(--gold,#bca574)}
 .destination-footer{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px;justify-content:space-between}
 .destination-footer button{margin-left:auto}
+@media(min-width:801px){
+ .destination-panel:has(.destination-details):has(.destination-footer p:empty):not(:has(.destination-houses)){
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) fit-content(46%);
+ }
+ .destination-panel>h2,.destination-panel>.destination-list{grid-column:1/-1}
+ .destination-panel:has(.destination-footer p:empty):not(:has(.destination-houses))>.destination-details{grid-column:1;max-height:100%;box-sizing:border-box;padding:4px 8px}
+ .destination-panel:has(.destination-details):has(.destination-footer p:empty):not(:has(.destination-houses))>.destination-footer{align-self:end}
+}
 @media(max-width:800px){
  #noir .layout>.center{
   height:max(580px,calc(100dvh - 48px));min-height:0;
