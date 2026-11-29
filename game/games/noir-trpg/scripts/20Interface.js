@@ -123,7 +123,7 @@ class UI extends WebEngine.Component{
  if(html===this.lastPlay){this.playReplaced=false;return;}this.lastPlay=html;
  const scrollKey=[this.now.room,this.now.round,v.me.id,v.stage,v.epoch].join('/');
  const positions=new Map();
- if(this.centerScrollKey===scrollKey)for(const sel of ['.destination-list','.destination-details','.scene-info','.actions']){
+ if(this.centerScrollKey===scrollKey)for(const sel of ['.destination-panel','.scene-info','.actions']){
    const el=oldCenter.querySelector(sel);if(el?.scrollTop)positions.set(sel,el.scrollTop);
  }
  this.centerScrollKey=scrollKey;
@@ -254,6 +254,11 @@ class UI extends WebEngine.Component{
    const houseName=houses.find(h=>h.id===house)?.name;
    const staying=place==='';
    const title=staying?'여기 머물기':C.places[place]?.name;
+   const photoKey=place||me.location;
+   const photoPlace=C.places[photoKey];
+   const photoSrc=photoPlace?.secret?'/project/assets/hideout.png':'/project/assets/destinations/'+encodeURIComponent(photoKey)+'.webp';
+   const caption=(preview?'관전 중 고른 곳 · ':place===undefined||staying?'지금 위치 · ':'')+(photoPlace?.name||'');
+   const photo=photoPlace?`<figure class="destination-photo"><img src="${E(photoSrc)}" alt=""><figcaption>${E(caption)}</figcaption></figure>`:'';
    const button=(key,name,action,selected)=>`<button data-do="${action}" data-place="${E(key)}" class="${selected?'picked':'destination'}" aria-pressed="${selected}"${off}>${E(name)}</button>`;
    const regions=Object.entries(C.places).filter(([,p])=>!p.secret).map(([key,p])=>{
      const here=key===me.location && key!=='home';
@@ -266,7 +271,7 @@ class UI extends WebEngine.Component{
    const selectedInfo=info?'<div class="destination-details">'+info+chooseHouse+'</div>':'';
    let detail=place===undefined?(v.cfg?.moveSeconds??15)+'초 안에 정하지 않으면 여기 머뭅니다.':'';
    if(recorded)detail=staying?'지금 자리에 머물기로 했습니다.':(houseName||title)+' 쪽으로 가기로 했습니다.';
-   return `<section class="destination-panel" aria-label="이동 장소"><h2>어디로 이동할까요?</h2><div class="destination-list">${regions.map(row=>'<div>'+row+'</div>').join('')}</div>${selectedInfo}<div class="destination-footer"><p>${E(detail)}</p><button data-do="confirm-move" ${done||this.watchAll||place===undefined||place==='home'&&!house?'disabled':''}>${E(confirm)}</button></div></section>`;
+   return `<section class="destination-panel" aria-label="이동 장소"><h2>어디로 이동할까요?</h2>${photo}<div class="destination-list">${regions.map(row=>'<div>'+row+'</div>').join('')}</div><div class="destination-bottom">${selectedInfo}<div class="destination-footer"><p>${E(detail)}</p><button data-do="confirm-move" ${done||this.watchAll||place===undefined||place==='home'&&!house?'disabled':''}>${E(confirm)}</button></div></div></section>`;
  }
  voteOptions(v) {
    const t=v.trial, eligible=v.me.id!==t.target && v.me.hp>0 && !v.me.masked;
