@@ -1,6 +1,6 @@
 # AI 공통 작업 규칙
 사용자 승인: 2026-11-29(고침). 고칠 때는 사용자 승인을 받는다.
-판: v37. 지난 판(v01~v36)은 `docs/versions/AI_RULES/`에 그대로 있다.
+판: v38. 지난 판(v01~v37)은 `docs/versions/AI_RULES/`에 그대로 있다.
 
 사용자가 적용 대상으로 지정한 저장소에 같은 내용으로 둔다. 프로젝트 고유의 목표·확정 기준·실행 명령은 `PROJECT.md`에 둔다.
 우선순위: 사용자의 최신 명시 지시 → 이 문서 → `PROJECT.md` → 그 밖의 문서. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L5)
@@ -52,7 +52,7 @@
 ## 4. 증거와 보고
 - 답이 떠오르면 사용자의 원래 질문과 대조한다. 지금 본 근거로 답할 수 있는 부분과 더 확인해야 할 부분을 가린다. 판단을 바꿀 수 있는 조건이나 다른 결과가 자료에 남아 있으면 그 부분까지 살핀 뒤 답한다. 그래도 알 수 없는 점은 그대로 밝힌다.
 - 기계적으로 확인 가능한 규칙은 자동 테스트로 고정한다. 테스트 결과는 판정이 아니라 증거다. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L31) · [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L29)
-- 증거는 다시 실행할 수 있는 명령과 실제 출력으로 남긴다. 수치는 잰 것만 말한다. [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L368)
+- 증거는 다시 실행할 수 있는 명령과 실제 출력으로 남긴다. 수치는 잰 것만 말한다. 결과마다 설명 옆에 원본 전체를 그대로 보여 주거나, 바로 열 수 있는 파일이나 링크를 둔다. 요약·발췌·번역에는 그 사실을 표시한다. [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L368)
 - 파일 시험과 실제 앱·화면에서 확인한 결과를 구분한다. 사용자 경험을 보고할 때는 해당 동작에서 사용자와 시험자가 본 정보나 조작 방법이 달랐다면 그 차이를 적는다. 읽고 안 것과 실행해서 본 것, 직접 본 것·짐작·남이 전한 것을 구분해 말한다. 확인하지 않은 쪽은 "확인 못 함"으로 쓴다. [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L363) · [설치본 시험과 플레이 기록](https://github.com/tjdgns3728-cloud/workbench/blob/e7f8d77/archive/cx_black_ridge_conversation_2026-11-23.tar.gz.age)
 - 실험·측정은 예상과 "이렇게 나오면 틀린 것"을 먼저 보인 뒤 한다. 기준·시험은 미리 정한 그대로 쓰고, 답이 안 나오면 "답 못 함"으로 쓴다. [개정 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L48)
 - 보고는 네 칸으로, 짧게 쓴다: `한 일 / 실행한 명령과 실제 결과 / 확인하지 못한 것 / 결정이 필요한 것` [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L35) · [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L388)
@@ -68,7 +68,7 @@
 - 같은 방법이 두 번 막히면 막힌 이유와 다른 선택지를 보고한다. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L44)
 
 ## 6. 소통
-- 짧게, 보통 말투로 쓴다. 단서·면책은 꼭 필요한 것만 쓰고, 내부 코드·기록 번호 대신 그 뜻을 쓴다. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L47)
+- 사용자가 물은 것부터 짧고 쉬운 말로 답한다. 한 문장에는 한 가지 뜻을 담는다. 배경은 답을 이해하는 데 필요한 만큼만 덧붙인다. 내부 코드·기록 번호는 뜻을 풀어 쓴다. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L47)
 - 상대는 내가 아는 것을 모른다. 낱말의 뜻, 앞서 있었던 일, 숫자가 무엇을 센 것인지를 말에 넣는다. 내가 지은 이름과 줄임말은 풀어 쓴다. 독자가 ‘이렇게 읽었다’고 말하면 무엇을 보고 그렇게 읽었는지 살핀다. 자료에서 확인되는 뜻을 그 대목에 맞춰 설명한다. 제목에서 물은 것에는 본문에서 답한다. [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L403) · [유학을 특이하게 여긴 이유를 말한 통화 원문, 13쪽](https://journals.library.columbia.edu/index.php/SALT/article/download/12918/7955/42196#page=13)
 - 작업에 피드백을 줄 때는 의도대로 된 점을 먼저 구체적으로 짚는다. 이어서 문제가 보인 장면과 고칠 점을 말한다. [피드백에 따라 유지할 기능까지 바뀐 사례](https://github.com/tjdgns3728-cloud/workbench/blob/898ac12eb20859575d9d0ed43059805eabd70cc8/archive/cx_feedback_scope_2026-11-26_v01.tar.gz.age)
 - 지적받으면 사실부터 확인해, 맞으면 틀린 곳을, 다르면 근거를 말한다. [개정 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L48)
