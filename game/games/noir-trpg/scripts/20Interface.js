@@ -451,7 +451,7 @@ function destinationInfo(v,choice,prefix=''){
  const key=choice===''?v.me.location:choice,place=C.places[key];
  if(!place)return '';
  const cfg=v.cfg||{};
- const use=key==='clinic'?`붕대를 살 수 있습니다. 간호사와 치료제가 있으면 소지금 ${cfg.nursePrice??C.config.nursePrice}로 치료를 받아 체력을 최대 ${cfg.nurseHeal??C.config.nurseHeal} 회복합니다.`:destinationUses[key];
+ const use=key==='clinic'?`붕대를 살 수 있습니다. 치료제가 남아 있으면 간호사에게 소지금 ${cfg.nursePrice??C.config.nursePrice}를 내고 체력을 최대 ${cfg.nurseHeal??C.config.nurseHeal} 회복합니다.`:destinationUses[key];
  const effect=destinationRoleEffect(v.me,key,cfg),role=C.roles[v.me.role]?.name;
  return `<div class="destination-description" aria-live="polite"><h3>${E(prefix+place.name)}</h3><p>${E(use||place.text||'')}</p>${effect&&role?`<p class="destination-role"><b>${E(role)}</b> · ${E(effect)}</p>`:''}</div>`;
 }
