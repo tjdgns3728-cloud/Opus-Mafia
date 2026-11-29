@@ -25,6 +25,9 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
 
 (async()=>{
  const perspective=ui.now.view, screen=globalThis.NoirScreen.read(perspective);
+ const photo=view=>ui.moveDeck(view).match(/class="destination-photo"><img src="([^"]+)"/)?.[1];
+ const photoPath=key=>'/project/assets/destinations/'+key+'.webp';
+ assert.equal(photo(perspective),photoPath('hall'));
  const submit=picks=>globalThis.NoirScreen.press(perspective,screen,{'버튼':'마을 진료소','고른 것':picks});
  assert.ok(submit([]).error);
  assert.ok(submit(['갱도로 이동']).error);
@@ -55,6 +58,7 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
  assert.equal(replay.loading,false);
  assert.equal(replay.index,0);
  assert.match(ui.moveDeck(ui.now.view),/data-place="clinic" class="picked" aria-pressed="true"/);
+ assert.equal(photo(ui.now.view),photoPath('clinic'));
  const committed={...perspective,myMove:'warehouse',ready:true};
  ui.now.view=committed;
  await click('move-home',{place:'home'});await click('pick-house',{house:other.id});
@@ -64,6 +68,7 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
  await click('replay-play');
  assert.equal(replay.playing,true);assert.equal(ui.destination,null);
  assert.match(ui.moveDeck(committed),/data-place="warehouse" class="picked" aria-pressed="true"/);
+ assert.equal(photo(committed),photoPath('warehouse'));
  replay.stop();ui.replay=null;ui.watchAll=null;ui.now.view=perspective;
  await click('move-home',{place:'home'});
  assert.match(ui.moveDeck(ui.now.view),/data-do="confirm-move" disabled/);
@@ -81,6 +86,9 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
  const samePlace={...doctor,me:{...doctor.me,location:'hall'}};
  for(const [key,place] of Object.entries(C.places).filter(([,p])=>!p.secret)){
    await click(key==='home'?'move-home':'move-choice',{place:key==='hall'?'':key});
+   assert.equal(photo(samePlace),photoPath(key));
+   const file=fs.readFileSync(path.resolve(dir,'../assets/destinations',key+'.webp'));
+   assert.equal(file.toString('ascii',8,12),'WEBP');
    assert.ok(info(samePlace).includes(place.name),key);
    assert.match(info(samePlace),/<p>[^<]+<\/p>/);
  }
