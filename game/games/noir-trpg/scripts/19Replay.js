@@ -60,7 +60,15 @@
       this.ui.render();
       if (this.playing) this.schedule();
     }
-    stop() { clearTimeout(this.timer); this.playing = false; }
+    stop() {
+      clearTimeout(this.timer);
+      this.playing = false;
+      if (this.loading) {
+        // A frame already being fetched must not replace the one the viewer paused on.
+        ++this.request;
+        this.loading = false;
+      }
+    }
     schedule() {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.jump(this.index + 1), 2400);
@@ -68,6 +76,7 @@
     toggle() {
       if (this.playing) this.stop();
       else {
+        this.ui.destination = null;
         this.playing = true;
         if (this.index === this.match.count - 1) { this.jump(0); return; }
         this.schedule();

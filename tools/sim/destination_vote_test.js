@@ -39,6 +39,32 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
    assert.deepEqual(pick(displayed+' · 확정').req.action,pick(displayed).req.action);
    assert.ok(pick('확정').error);
  }
+ // Replay controls and destination clicks share the real UI handler. A late frame cannot erase a preview.
+ require(path.join(dir,'19Replay.js'));
+ const replay=ui.replay=new globalThis.NoirWatchReplay(ui);
+ ui.watchAll={};
+ replay.match={id:'test',count:3};replay.index=0;replay.loading=false;
+ let received;
+ replay.json=()=>new Promise(resolve=>{received=resolve;});
+ replay.toggle();
+ const incoming=replay.jump(1);
+ await click('move-choice',{place:'clinic'});
+ received({});
+ await incoming;
+ assert.equal(replay.playing,false);
+ assert.equal(replay.loading,false);
+ assert.equal(replay.index,0);
+ assert.match(ui.moveDeck(ui.now.view),/data-place="clinic" class="picked" aria-pressed="true"/);
+ const committed={...perspective,myMove:'warehouse',ready:true};
+ ui.now.view=committed;
+ await click('move-home',{place:'home'});await click('pick-house',{house:other.id});
+ assert.match(ui.moveDeck(committed),/관전 중 고른 곳/);
+ assert.match(ui.moveDeck(committed),new RegExp('data-house="'+other.id+'" aria-pressed="true"'));
+ await click('confirm-move');assert.equal(sent.length,0);
+ await click('replay-play');
+ assert.equal(replay.playing,true);assert.equal(ui.destination,null);
+ assert.match(ui.moveDeck(committed),/data-place="warehouse" class="picked" aria-pressed="true"/);
+ replay.stop();ui.replay=null;ui.watchAll=null;ui.now.view=perspective;
  await click('move-home',{place:'home'});
  assert.match(ui.moveDeck(ui.now.view),/data-do="confirm-move" disabled/);
  await click('pick-house',{house:other.id});
