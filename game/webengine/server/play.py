@@ -225,7 +225,7 @@ def make_handler(game: Path, host: Host):
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.end_headers()
                 self.wfile.write(body)
-            except (BrokenPipeError, ConnectionResetError):      # the window closed while it waited
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):  # the window closed while it waited
                 pass
 
         def json(self, obj, status: int = 200):

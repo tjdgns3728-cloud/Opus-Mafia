@@ -60,6 +60,9 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
     return {name};
   }
 
+  function unattended(R) {
+    return R.watch && R.status === "play" && rules?.continueWithoutWatchers === true;
+  }
   function makeRoom(code) {
     const seed = O.seed ?? crypto.randomBytes(4).readUInt32LE(0);
     const engine = new WebEngine.Engine({seed, room: true, timeScale: O.timeScale, modules: HEADLESS.filter(m => WebEngine.modules().includes(m)),
@@ -78,7 +81,7 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
     const touch = () => { if (touched) return; touched = true; queueMicrotask(() => { touched = false; if (rooms.has(code)) bump(); }); };
     // One AI ask of this room's rules (engine.ai's tools all come through here — runtime/ai.js). Never throws; "no answer"
     // is {ok: false, error} and the tool then uses the game's own fallback text. Counted per board; nothing is asked when the
-    // AI is off, when the board's count cap is reached, or when no person's screen is in the room.
+    // AI is off, the board's count cap is reached, or an attended room has no connected person.
     async function askAI(prompt, info = {}, fake = null) {
       const S = R.ai, t0 = Date.now(), ses = session();
       S.asked++;
@@ -90,7 +93,7 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
         touch();
         return res;
       };
-      if (!people()) return end({ok: false, error: "방에 사람이 없음"}, "failed", {local: true});
+      if (!unattended(R) && !people()) return end({ok: false, error: "방에 사람이 없음"}, "failed", {local: true});
       if (O.aiMode === "off" && !fake) return end({ok: false, off: true, error: "AI가 꺼져 있음"}, "failed");
       if (O.limitCalls != null && S.sent >= O.limitCalls) return end({ok: false, budget: true, error: `한 판 한도 ${O.limitCalls}번에 닿음`}, "blocked", {local: true});
       S.sent++;
@@ -124,7 +127,17 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
         } catch (e) { log("관전 기록 저장 오류 — " + e.message); }
       });
     }
-    const bump = () => { recordWatch(); R.version++; const w = R.waiters; R.waiters = []; for (const x of w) x(); };
+    let lastWatcherCount;
+    const bump = () => {
+      if (unattended(R)) {
+        const count = R.watchers.filter(w => w.on).length;
+        if (count !== lastWatcherCount) {
+          lastWatcherCount = count;
+          R.api.record({event: "watch-presence", connected: count});
+        }
+      } else { lastWatcherCount = undefined; }
+      recordWatch(); R.version++; const w = R.waiters; R.waiters = []; for (const x of w) x();
+    };
     // Game code runs inside guard: a broken rule is reported with its place, shown on every screen, and never kills the host.
     const guard = (what, fn) => {
       try { return fn(); }
@@ -264,6 +277,7 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
       end(result) {
         if (R.phase) { R.phase.closed = true; if (R.phase.cancel) R.phase.cancel(); R.phase = null; }
         if (R.status === "play" && O.aiLog) O.aiLog({board: "done", session: session(), ...R.ai});
+        if (unattended(R)) { R.touched = Date.now(); R.emptyAt = 0; }
         R.status = "over"; R.result = clone(result ?? null); touch();
       },
       refresh: bump
@@ -341,11 +355,11 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
     rehost(R);
     R.bump();
   }
-  // One who watches goes (leave, or away too long in the waiting room). The last one going closes the room: nobody is left to watch.
+  // Release the viewer's key while a game that supports unattended play keeps its own seats.
   function removeWatcher(R, w) {
     R.watchers = R.watchers.filter(x => x !== w);
     R.byKey.delete(w.key); R.left.add(w.key);
-    if (!humans(R).length) { log(`방 ${R.code} 닫음 — 보는 사람이 아무도 남지 않음`); return dropRoom(R); }
+    if (!humans(R).length && !unattended(R)) { log(`방 ${R.code} 닫음 — 보는 사람이 아무도 남지 않음`); return dropRoom(R); }
     rehost(R);
     R.bump();
   }
@@ -372,7 +386,7 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
   async function handle(req) {
     const op = String(req.op || "");
     const canWatch = !!rules && typeof rules.watch === "function" && !!BOT;
-    if (op === "info") return {ok: true, game: O.name, min: MIN, max: MAX, rules: !!rules, aiMode: O.aiMode, watch: canWatch};
+    if (op === "info") return {ok: true, game: O.name, min: MIN, max: MAX, rules: !!rules, aiMode: O.aiMode, watch: canWatch, unattendedWatch: canWatch && rules.continueWithoutWatchers === true};
     if (!rules) return refuse("no_rules", "이 게임에는 방의 규칙(WebEngine.room)이 없어 서버에서 판을 돌릴 수 없습니다.");
     if (op === "create" || op === "join") {
       const n = cleanName(req.name);
@@ -394,7 +408,7 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
       if (watch) {
         if (R.watchers.length >= 20) return refuse("watch_full", "이 방을 보는 사람이 너무 많습니다 (20명).", {max: 20});
         if (R.watchers.some(w => w.name === n.name)) return refuse("name_taken", "같은 이름이 이미 있습니다. 다른 이름을 넣으세요.");
-        const w = addWatcher(R, n.name, false);
+        const w = addWatcher(R, n.name, !R.watchers.some(w => w.host));
         R.touched = Date.now();
         R.bump();
         return {ok: true, room: R.code, seat: w.id, key: w.key, watch: true};
@@ -434,7 +448,7 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
     }
     if (seat.watch && ["intent", "act", "chat"].includes(op)) return refuse("watching", "보는 사람은 판에 끼어들 수 없습니다.");
     if (op === "leave") {                                 // the person chose to go: in the waiting room the seat is given up at once
-      if (seat.watch) removeWatcher(R, seat);             // one who watches simply goes (the last one closes the room)
+      if (seat.watch) removeWatcher(R, seat);
       else if (R.status === "lobby") removeSeat(R, seat);
       else { seat.seen = 0; away(R, seat); }
       return {ok: true};
@@ -534,7 +548,8 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
         if (R.status === "lobby" && !seat.on && t - seat.offAt > O.lobbyGrace * 1000) seat.watch ? removeWatcher(R, seat) : removeSeat(R, seat);     // gone from the waiting room for good
       }
       if (!rooms.has(R.code)) continue;
-      // a started room with no person's screen: its AI is already silent (askAI); after a while the room is closed
+      // An all-bot match that owns its clock stays alive until the rules end it.
+      if (unattended(R)) continue;
       if (humans(R).some(s => s.on)) R.emptyAt = 0;
       else if (!R.emptyAt) R.emptyAt = t;
       else if (R.status !== "lobby" && t - R.emptyAt > O.emptyClose * 1000) { log(`방 ${R.code} 닫음 — 사람의 화면이 하나도 없음`); dropRoom(R); continue; }
