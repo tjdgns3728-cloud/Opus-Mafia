@@ -74,16 +74,24 @@ function quietWatch(r){const s=r.state,t=s.trial;if(!t||s.stage!=='trial')return
 function voteDone(r){const s=r.state,trial=s.trial;if(s.stage!=='vote'||!trial||s.result)return false;const voters=C.alive(s).filter(p=>!p.masked&&p.id!==trial.target);if(!voters.length||!voters.every(p=>trial.votes&&p.id in trial.votes))return false;if(s.voteClosing===trial)return true;s.voteClosing=trial;const now=r.engine?.time??0,wait=Math.max(1,(s.opened??now)+30-now)/* 2026-11-25 사용자 허락 C2: 모두 표를 내도 첫 30초는 최종 변론 */;r.after(wait,()=>{if(r.state===s&&s.stage==='vote'&&s.trial===trial)r.closePhase();});return true;}
 /* 2026-11-27 사용자 선택 "빈 단계 넘기기"·"이야기·결과 단계 모두": 이야기·채팅 시간(readSeconds)인 읽기 단계도 사람 자리가 모두 확인을 누르면 바로 넘어간다. AI 자리는 기다리지 않는다 */
 const timedRead=s=>!!s.cfg.readSeconds&&s.readingStep==='text'&&['opening','clash','result','summons','decision'].includes(s.stage);
-function checkedReady(r){const s=r.state;if(s.stage==='vote'){voteDone(r);return;}if(s.result||['settle','consent','gathering','trial','vote','hazard','mafiaTalk','verdict'].includes(s.stage)||s.ai.pending||s.readingStep&&s.readingStep!=='read'&&!timedRead(s)||r.engine.time-s.opened<2)return;if(!s.players.some(p=>!p.bot)){if(timedRead(s))return;/* 사람 자리가 없는 판(AI만)은 이야기·채팅 시간을 그대로 */r.closePhase();return;}const humans=people(r,s).filter(p=>!(p.masked&&s.turn!==2)&&(s.stage!=='react'||C.threats(s,p.id).length)&&(s.stage!=='repick'||(s.repickIds||[]).includes(p.id)));if(humans.length&&humans.every(p=>s.ready.includes(p.id)))r.closePhase();}
+function checkedReady(r){const s=r.state;if(s.stage==='vote'){voteDone(r);return;}if(s.result||['settle','consent','gathering','trial','vote','hazard','mafiaTalk','verdict'].includes(s.stage)||s.ai.pending||currentConversations(s)?.lanes.length||s.readingStep&&s.readingStep!=='read'&&!timedRead(s)||r.engine.time-s.opened<2)return;if(!s.players.some(p=>!p.bot)){if(timedRead(s))return;/* 사람 자리가 없는 판(AI만)은 이야기·채팅 시간을 그대로 */r.closePhase();return;}const humans=people(r,s).filter(p=>!(p.masked&&s.turn!==2)&&(s.stage!=='react'||C.threats(s,p.id).length)&&(s.stage!=='repick'||(s.repickIds||[]).includes(p.id)));if(humans.length&&humans.every(p=>s.ready.includes(p.id)))r.closePhase();}
 // 컴퓨터 자리가 한 말에서 '어디로 가겠다'를 찾아 기억해 두고, 다음 이동 때 그곳으로 간다.
 const PLACE_WORDS=[['마을 회관','hall'],['회관','hall'],['갱도','warehouse'],['화약고','warehouse'],['광부 술집','tavern'],['술집','tavern'],['진료소','clinic'],['교회','chapel'],['종탑','chapel'],['주택가','home'],['골목','home']];
 function intentFrom(text){const t=String(text);for(const [w,place] of PLACE_WORDS){const i=t.indexOf(w);if(i>=0&&/(가겠|갈게|가 보|가볼|남겠|남아|확인하|살펴|보겠|들르|다녀오|지키)/.test(t.slice(i,i+24)))return place;}return null;}
 // 회관 대화·재판 대화에서 컴퓨터 자리가 먼저 말한다.
 /* 2026-11-25 사람 자리 시민: 진행 묘사가 "진행자는 이 한 가지 사실만 전하며…" 같은 메타 문장으로 채워졌다 — 진행자를 말하는 문장은 빼고, 다 빠지면 사실 그대로 */function dropNarratorMeta(text,facts){const parts=String(text||'').match(/[^.!?。]+[.!?。]?/g)||[];const kept=parts.filter(x=>!x.includes('진행자'));const out=kept.join('').trim();return out||facts.join(' ');}
 function botTalk(r,kind){const s=r.state,epoch=s.epoch,stage=s.stage;const pool=C.alive(s).filter(p=>p.bot&&p.location==='hall');const picks=[];/* 2026-11-25 사용자 "본인 직업을 공개하고 해명해야죠": 재판이면 AI 피고는 늘 한 차례 말함 */if(kind==='trial'){const d=pool.findIndex(p=>p.id===s.trial?.target);if(d>=0)picks.push(pool.splice(d,1)[0]);}while(pool.length&&picks.length<2){picks.push(pool.splice(Math.floor(r.random()*pool.length),1)[0]);}
- picks.forEach((p,i)=>r.after(6+i*9,async()=>{if(r.state!==s||s.epoch!==epoch||s.stage!==stage||p.hp<=0)return;let line=null,askTo;
-  if(r.ai.mode==='on'){/* 2026-11-25: 재판 대화 물음은 사람 화면의 버튼(시간 30초 추가 등)도 누를 수 있게 다른 물음과 같은 누름 칸 */const sv=screenFor(s,p.id),trial=kind==='trial';const a=await askScreen(r,sv.v,`${AI_BASE(p)} ${AI_RULES} ${kind==='trial'?'지금은 재판 대화 시간이다. 같은 자리의 사람들에게 할 한국어 한두 문장을 말한다.':'지금은 리스가 죽은 다음 날 아침, 사람들이 처음 회관에 모인 자리다. 네가 본 것이나 다른 사람에게 궁금한 것이 있으면 평소처럼 짧게 말한다. 할 말이 없으면 말 칸을 비운다.'} ${defeatsFor(s,p)} ${trial?PRESS_FORM+' JSON {"누름":[{"버튼":"","고른 것":[],"적은 글":""}],"말":"..."}':'JSON {"말":"...","질문할 사람":[]} '+ADDRESSEE_FORM}\n화면:\n${sv.scr.text}`,trial?'재판 대화':'회관 대화');line=a?.['말'];askTo=a?.['질문할 사람'];if(trial&&a&&typeof a==='object'&&r.state===s&&s.epoch===epoch&&s.stage===stage&&p.hp>0)pressAll(r,p,sv.v,sv.scr,a['누름'],'재판 대화');}
-  if(!line&&!aiOn(r))line=cannedTalk(s,p,kind);if(line&&r.state===s&&s.stage===stage)spoken(r,p.id,clean(line),{automatic:true,askTo});}));}
+ picks.forEach((p,i)=>r.after(6+i*9,async()=>{
+  if(r.state!==s||s.epoch!==epoch||s.stage!==stage||p.hp<=0)return;
+  if(!aiOn(r)){spoken(r,p.id,cannedTalk(s,p,kind),{automatic:true});return;}
+  const talk=queueSpeech(r,p,kind==='trial'?'재판 발언':'회관 대화');
+  if(kind==='trial'){
+   const {v,scr}=screenFor(s,p.id);
+   const a=await askScreen(r,v,`${AI_BASE(p)} ${AI_RULES} ${defeatsFor(s,p)} 지금은 재판 대화 시간이다. ${PRESS_FORM} ${screenAnswer}\n화면:\n${scr.text}`,'재판 대화',phaseLeft(r,s.cfg.trialSeconds));
+   if(r.state===s&&s.epoch===epoch&&s.stage===stage&&p.hp>0)pressAll(r,p,v,scr,a?.['누름'],'재판 대화');
+  }
+  await talk;
+ }));}
 function cannedTalk(s,p,kind){const known=p.known.filter(k=>k.kind==='observed'||k.kind==='evidence');
  if(kind==='trial'&&s.trial){/* NPC가 폭약 꺼내는 것을 본 재판에서는 본 일을 부정하지 않는다(2026-11-16) */if(s.trial.target===p.id)return s.trial.caughtKind==='npc'?(s.trial.explained?'수색하다 찾아서, 꺼내기 전에 그렇게 말했습니다. 회관에 맡기려던 것이지 제가 숨긴 것이 아닙니다.':'폭약을 꺼낸 것은 맞습니다. 숨긴 사람을 찾으려던 것이지, 제가 숨긴 것이 아닙니다.'):'저는 하지 않았습니다. 근거를 다시 보십시오. 본 사람이 직접 말해 주십시오.';const k=p.team!=='mafia'&&known.find(k=>k.about===s.trial.target);if(!k&&p.team!=='mafia'&&s.trial.caught){const seer=C.pp(s.trial.byName||C.find(s,s.trial.by)?.name||'본 사람','이','가');return s.trial.caughtKind==='attack'?'여러 사람이 보는 앞에서 공격했다고 합니다. 그 자리에 있던 사람들 말을 듣겠습니다.':seer+' 본 것은 폭약을 꺼낸 일입니다. 무엇에 쓰려 했는지 들어 봅시다.';}return k?'제가 직접 본 것이 있습니다. '+k.text:'직접 본 사람이 없다면 표는 신중하게 합시다.';}
  const lead=p.personalLead?.place,others=['warehouse','tavern','clinic','chapel','home'].filter(k=>k!==p.location),place=lead&&C.places[lead]?lead:others[Math.floor(Math.random()*others.length)];p.intendPlace={place,epoch:s.epoch};/* 2026-11-18: 처음 모인 자리라 계획 발표 대신 잡담 */const chat=['리스가 그렇게 갈 줄은 누가 알았겠소.','다들 간밤에 잠은 좀 잤소? 난 한숨도 못 잤소.','선로까지 끊겼다니, 이러다 다 같이 갇히겠구려.','표로 정하자는 건 좋은데, 누굴 믿어야 할지부터 모르겠소.','이럴 때일수록 서로 얼굴 똑바로 봅시다.','아침부터 술 생각이 나는 날이구려.'];return chat[Math.floor(Math.random()*chat.length)];}
@@ -136,7 +144,7 @@ const screenAnswer='JSON {"누름":[{"버튼":"","고른 것":[],"적은 글":""
 function offerView(s,o){return {id:o.id,kind:o.kind,from:C.find(s,o.from)?.name||null,request:o.request||null,terms:o.terms||null,amount:o.amount||0};}
 /* 2026-11-24 사용자 "AI 답 시간 늘리기": 행동 물음 답은 사람과 같이 계획 단계에 남은 시간까지 기다린다(보통 빠르기 60초, 2배속 확인 서버 30초). 단계가 닫힌 뒤 온 답은 쓰지 않으므로 1초 앞에서 끊고, 남은 시간이 거의 없어도 5초는 묻는다. 다시 묻기 27에서 공격을 고른 답 8번 중 7번이 예전 제한 30초를 넘었다. *//* 2026-11-25 자율 순환: 재판 동의·재판 표·밤 의논도 단계에 남은 시간까지 기다림(기본 18초에 잘리던 것) */function phaseLeft(r,total){const s=r.state,now=r.engine?.time??0,ts=r.engine?.timeScale||1,left=((s.opened??now)+(total||60)-now)/ts-1;return Number.isFinite(left)?Math.max(5,left):18;}
 function planLeft(r){const s=r.state,now=r.engine?.time??0,ts=r.engine?.timeScale||1,left=((s.opened??now)+(s.cfg?.planSeconds||60)-now)/ts-1;return Number.isFinite(left)?Math.max(5,left):30;}
-async function aiTurn(r,id){const s=r.state,epoch=s.epoch,p=C.find(s,id);if(!C.canAct(s,p))return;const live=()=>r.state===s&&s.epoch===epoch&&s.stage==='plan'&&p.hp>0;
+async function aiTurn(r,id,talkAfter=false){const s=r.state,epoch=s.epoch,p=C.find(s,id);if(!C.canAct(s,p))return;const live=()=>r.state===s&&s.epoch===epoch&&s.stage==='plan'&&p.hp>0;
  for(let step=0;step<2&&live();step++){const said=p.intendPlace,{v,scr}=screenFor(s,id);
   const nightChoice=v.turn===2&&scr.buttons.some(b=>b.do==='stay-here'&&!b.disabled);
   if(nightChoice){
@@ -152,16 +160,23 @@ async function aiTurn(r,id){const s=r.state,epoch=s.epoch,p=C.find(s,id);if(!C.c
    }else if(press)aiPressFail(r,p,'밤 장소 선택',press,decoded?.error||'밤 장소 선택이 아닙니다.');
    break;
   }
-  const a=await askScreen(r,v,`${AI_BASE(p)}${said?' 너는 앞서 '+C.places[said.place].name+(said.place===p.location?'에 남겠다고':'에 가겠다고')+' 말했다.':''} ${AI_RULES} ${defeatsFor(s,p)} 지금은 이번 때의 행동을 고르는 시간이다. ${PRESS_FORM} 이동하기(행동 소모 없음)로 옮기면 그 뒤의 누름은 쓰지 않고, 옮긴 곳의 화면을 다시 보여 준다. "말"은 같은 장소 사람들에게 할 말이다(하지 않으려면 빈 글). "추측"은 인물 정보의 예상 직업·예상 진영을 고르는 것이다(바꾸지 않으려면 빈 목록). JSON {"누름":[{"버튼":"","고른 것":[],"적은 글":""}],"말":"","질문할 사람":[],"추측":[{"누구":"","직업":"","진영":""}]} ${ADDRESSEE_FORM}\n화면:\n${scr.text}`,'참가자 행동',planLeft(r)/* 2026-11-24 사용자 "AI 답 시간 늘리기": 계획 단계에 남은 시간까지 기다림(예전 30초, 2026-11-20 CM) */);
+  const a=await askScreen(r,v,`${AI_BASE(p)}${said?' 너는 앞서 '+C.places[said.place].name+(said.place===p.location?'에 남겠다고':'에 가겠다고')+' 말했다.':''} ${AI_RULES} ${defeatsFor(s,p)} 지금은 이번 때의 행동을 고르는 시간이다. ${PRESS_FORM} 이동하기(행동 소모 없음)로 옮기면 그 뒤의 누름은 쓰지 않고, 옮긴 곳의 화면을 다시 보여 준다. "추측"은 인물 정보의 예상 직업·예상 진영을 고르는 것이다(바꾸지 않으려면 빈 목록). JSON {"누름":[{"버튼":"","고른 것":[],"적은 글":""}],"추측":[{"누구":"","직업":"","진영":""}]}\n화면:\n${scr.text}`,'참가자 행동',planLeft(r)/* 2026-11-24 사용자 "AI 답 시간 늘리기": 계획 단계에 남은 시간까지 기다림(예전 30초, 2026-11-20 CM) */);
   if(!live())return;if(!a||typeof a!=='object')break;
-  if(typeof a['말']==='string'&&a['말'].trim()&&!p.hidden)spoken(r,id,clean(a['말']),{automatic:true,askTo:a['질문할 사람']});
   aiGuesses(r,p,v,a['추측']);
   const done=pressAll(r,p,v,scr,a['누름'],'참가자 행동');if(step===0&&done.some(d=>d.res?.ok&&d.m.req?.slot==='small'&&d.m.req?.action?.type==='move'))continue;
   break;}
- if(live()&&!s.plans?.[id])C.queue(s,id,{type:'wait'});refresh(r);checkedReady(r);}
+ if(live()&&!s.plans?.[id])C.queue(s,id,{type:'wait'});
+ if(live()&&talkAfter)queueSpeech(r,p,'자유 대화');
+ refresh(r);checkedReady(r);}
 async function aiReact(r,p){const s=r.state,epoch=s.epoch,{v,scr}=screenFor(s,p.id);const a=await askScreen(r,v,`${AI_BASE(p)} ${AI_RULES} ${defeatsFor(s,p)} 지금은 공격에 대응하는 시간이다. ${PRESS_FORM} ${screenAnswer}\n화면:\n${scr.text}`,'공격 대응');if(r.state===s&&s.epoch===epoch&&s.stage==='react'&&a&&typeof a==='object'){pressAll(r,p,v,scr,a['누름'],'공격 대응');refresh(r);checkedReady(r);}}
 async function aiHazard(r,p){const s=r.state,{v,scr}=screenFor(s,p.id);const a=await askScreen(r,v,`${AI_BASE(p)} ${AI_RULES} ${defeatsFor(s,p)} ${globalThis.NoirScenarios.confrontPending?.(s,p)?'지금은 폭약을 꺼내다 들켜 그 자리 사람이 따지는 순간이다.':'지금은 갱도의 폭발 위험에 대응하는 시간이다.'} ${PRESS_FORM} ${screenAnswer}\n화면:\n${scr.text}`,globalThis.NoirScenarios.confrontPending?.(s,p)?'폭약 들킴':'폭발 대응');if(r.state===s&&s.stage==='hazard'&&a&&typeof a==='object'){pressAll(r,p,v,scr,a['누름'],'폭발 대응');refresh(r);}}
-async function aiNightTalk(r,p){const s=r.state,epoch=s.epoch,{v,scr}=screenFor(s,p.id);const a=await askScreen(r,v,`${AI_BASE(p)} ${AI_RULES} ${defeatsFor(s,p)} 지금은 밤, 본거지에서 같은 편끼리 의논하는 시간이다. 같은 편에게만 들린다. 할 말을 한두 문장으로 하거나, 하지 않으려면 빈 글. ${PRESS_FORM} 누를 버튼이 없으면 "누름"은 빈 목록. JSON {"말":"","누름":[{"버튼":"","고른 것":[],"적은 글":""}]}\n화면:\n${scr.text}`,'밤 의논',phaseLeft(r,s.cfg.mafiaTalkSeconds??30));if(r.state===s&&s.epoch===epoch&&s.stage==='mafiaTalk'&&p.hp>0){if(typeof a?.['말']==='string'&&a['말'].trim())spoken(r,p.id,clean(a['말']),{automatic:true});/* 2026-11-28: 같은 화면의 [아이템 전달하기] 버튼도 누를 수 있게 */if(Array.isArray(a?.['누름'])&&a['누름'].some(x=>x&&x['버튼']))pressAll(r,p,v,scr,a['누름'],'밤 의논');}}
+async function aiNightTalk(r,p){
+ const s=r.state,epoch=s.epoch,{v,scr}=screenFor(s,p.id);
+ const talk=queueSpeech(r,p,'본거지 대화');
+ const a=await askScreen(r,v,`${AI_BASE(p)} ${AI_RULES} ${defeatsFor(s,p)} 지금은 본거지에서 같은 편에게 물건을 건넬 수 있다. ${PRESS_FORM} 누를 버튼이 없으면 "누름"은 빈 목록. ${screenAnswer}\n화면:\n${scr.text}`,'밤 의논',phaseLeft(r,s.cfg.mafiaTalkSeconds??30));
+ if(r.state===s&&s.epoch===epoch&&s.stage==='mafiaTalk'&&p.hp>0&&Array.isArray(a?.['누름']))pressAll(r,p,v,scr,a['누름'],'밤 의논');
+ await talk;
+}
 async function botPlan(r,id){const s=r.state,epoch=s.epoch,p=C.find(s,id);if(!C.canAct(s,p))return;
  const said=p.intendPlace;let a=fallback(r,id,'big');const group=C.alive(s).filter(p=>p.bot&&C.canAct(s,p));const selected=group.map(p=>p.id);/* 2026-11-19: AI를 켜면 컴퓨터 자리 모두 AI로(예전: 한 턴에 두 자리) */
  /* AI를 켠 판은 aiTurn(2026-11-20)이 맡는다. 이 함수는 AI를 끈 판의 규칙 봇만 */
@@ -194,7 +209,7 @@ function repickPhase(r){if(end(r))return;const s=r.state;const ids=C.prepareRepi
 async function aiRepick(r,id){const s=r.state,epoch=s.epoch,p=C.find(s,id);if(!p||p.hp<=0)return;const live=()=>r.state===s&&s.epoch===epoch&&s.stage==='repick'&&p.hp>0;const {v,scr}=screenFor(s,id);
  const a=await askScreen(r,v,`${AI_BASE(p)} ${AI_RULES} ${defeatsFor(s,p)} 고른 큰 행동을 할 수 없게 되어 큰 행동을 쓰지 않았다(이유는 기록의 [다시 고르기] 줄). 지금 이 자리에서 큰 행동을 다시 고르는 시간이다. ${PRESS_FORM} ${screenAnswer}\n화면:\n${scr.text}`,'다시 고르기',20);
  if(!live())return;if(a&&typeof a==='object')pressAll(r,p,v,scr,a['누름'],'다시 고르기');if(!s.ready.includes(id))s.ready.push(id);refresh(r);checkedReady(r);}
-function small(r){if(end(r))return;const s=r.state;phase(r,'plan',s.cfg.planSeconds,()=>repickPhase(r));if(aiOn(r)){for(const p of C.alive(s).filter(p=>p.bot))aiTurn(r,p.id);}else{autoSmall(r);for(const p of C.alive(s).filter(p=>p.bot))botPlan(r,p.id);}refresh(r);}
+function small(r){if(end(r))return;const s=r.state;phase(r,'plan',s.cfg.planSeconds,()=>repickPhase(r));if(aiOn(r)){for(const p of C.alive(s).filter(p=>p.bot))aiTurn(r,p.id,true);}else{autoSmall(r);for(const p of C.alive(s).filter(p=>p.bot))botPlan(r,p.id);}refresh(r);}
 function reaction(r){const s=r.state;if(!C.announceClashes(s)){resolve(r);return;}reading(r,'clash',()=>{phase(r,'react',s.cfg.reactionSeconds,()=>resolve(r));for(const p of C.alive(s).filter(p=>p.bot&&C.threats(s,p.id).length)){if(aiOn(r))aiReact(r,p);else s.reactions[p.id]=p.stats.fight>p.stats.agility+C.places[p.location].cover?'block':'dodge';}/* 2026-11-24 화면 글: 사람 화면의 '보호하기'도 AI 자리에 */if(aiOn(r))for(const p of C.alive(s).filter(p=>p.bot&&!C.threats(s,p.id).length&&C.view(s,p.id).guardable?.length))aiReact(r,p);refresh(r);});}
 async function resolve(r){const s=r.state;s.publication={pending:true,from:s.serial+1,views:Object.fromEntries(s.players.map(p=>[p.id,C.view(s,p.id)]))};C.resolveBig(s,()=>r.random());writeNewDefeats(r);if(s.result){s.publication.pending=false;s.publication.views=null;reading(r,'decision',()=>end(r));return;}phase(r,'settle',0,()=>reading(r,'result',()=>turnEnd(r)));try{await gm(r);}catch(e){countedFallback(s);}finally{if(r.state===s){s.publication.pending=false;s.publication.views=null;r.closePhase();refresh(r);}}}
 async function gm(r){const s=r.state,epoch=s.epoch;if(r.ai.mode!=='on')return;
@@ -235,7 +250,23 @@ async function interpret(r,id,text,requestedSlot){const s=r.state,epoch=s.epoch,
 }
 // 대사와 행동은 함께 골라도, 지목받은 자리의 답은 질문이 채팅에 올라간 뒤에 고른다.
 const ADDRESSEE_FORM='"질문할 사람"에는 이 말로 대답을 요청하는 사람의 화면상 이름을 적는다. 여럿이면 모두 적고, 질문하지 않으면 빈 목록이다.';
-const replyQueues=new WeakMap();
+const conversations=new WeakMap();
+function currentConversations(s){
+ const group=conversations.get(s);
+ return group?.epoch===s.epoch&&group.stage===s.stage?group:null;
+}
+function speakingPlace(s,p){
+ const place={id:p.id,location:p.location,alley:p.alley,houseId:p.houseId};
+ if(place.location==='home'&&s.turn!==2&&!place.alley&&
+    !s.players.some(q=>q.id!==p.id&&(q.hp>0||q.downed)&&!q.hidden&&q.location==='home'&&!q.alley&&(q.houseId||q.id)===(p.houseId||p.id)))place.alley='talk';
+ return place;
+}
+const speechContext={
+ '회관 대화':'지금은 사람들이 처음 회관에 모인 자리다.',
+ '재판 발언':'지금은 재판 대화 시간이다.',
+ '본거지 대화':'지금은 밤, 본거지에서 같은 편끼리 의논하는 시간이다.',
+ '자유 대화':'지금은 같은 장소 사람들과 대화할 수 있다.'
+};
 
 function localAddressees(s,speaker,text,ids,options){
  const present=ids.map(id=>C.find(s,id)).filter(q=>q&&q!==speaker&&q.hp>0&&!q.hidden&&C.visible(s,speaker,q));
@@ -254,36 +285,62 @@ function localAddressees(s,speaker,text,ids,options){
 }
 
 function queueLocalReply(r,s,speaker,listener,question){
- const previous=replyQueues.get(listener);
- const queue=previous||[];
- const epoch=s.epoch,stage=s.stage,place={location:speaker.location,alley:speaker.alley,houseId:speaker.houseId,id:speaker.id};
- const available=()=>r.state===s&&!s.result&&s.epoch===epoch&&s.stage===stage&&
-  listener.bot&&listener.hp>0&&!listener.hidden&&speaker.hp>0&&
-  !(s.turn===2&&listener.team==='town')&&C.sameSpace(s,place,speaker)&&C.sameSpace(s,place,listener);
- queue.push(async()=>{
-  if(!available())return;
-  const {v,scr}=screenFor(s,listener.id);
-  const heard=JSON.stringify({말한사람:question.name,말:question.text});
-  const prompt=`${AI_BASE(listener)} 방금 네가 들은 말에 네 입장에서 짧게 답한다. 모르면 모른다고 하거나 답하고 싶지 않으면 말 칸을 비워 둔다. 발언은 같은 장소에 들린다. JSON {"말":"..."}\n받은 말: ${heard}\n화면:\n${scr.text}`;
-  const answer=await askScreen(r,v,prompt,'장소 대화');
-  if(available()&&typeof answer?.['말']==='string'&&answer['말'].trim()){
-   spoken(r,listener.id,clean(answer['말']),{automatic:true,replyTo:question.i});
-  }
- });
- if(previous)return;
- replyQueues.set(listener,queue);
- async function drain(){
-  try{
-   while(queue.length)await queue.shift()();
-  }finally{
-   replyQueues.delete(listener);
-   if(r.state===s&&s.stage==='plan'&&s.epoch===epoch)checkedReady(r);
+ return queueSpeech(r,listener,'장소 대화',{speaker,question});
+}
+function queueSpeech(r,p,purpose,reply){
+ const s=r.state,epoch=s.epoch,stage=s.stage,place=speakingPlace(s,p);
+ const available=()=>r.state===s&&s.epoch===epoch&&s.stage===stage&&!s.result&&
+  p.bot&&p.hp>0&&!p.hidden&&!p.downed&&!(s.turn===2&&p.team==='town')&&
+  C.sameSpace(s,place,speakingPlace(s,p))&&(!reply||
+   (reply.speaker.hp>0&&C.sameSpace(s,place,reply.speaker)&&C.sameSpace(s,place,p)));
+ if(!available())return;
+ let group=currentConversations(s);
+ if(!group){group={epoch,stage,lanes:[]};conversations.set(s,group);}
+ let lane=group.lanes.find(l=>C.sameSpace(s,l.place,place));
+ if(!lane){lane={place,replies:[],ordinary:[],busy:false};group.lanes.push(lane);}
+ const record=(outcome,seen,posted)=>r.record?.({event:'speech-turn',day,turn,stage,id:p.id,place:place.location,purpose,
+  heard:seen??null,replyTo:reply?.question.i??null,posted:posted??null,outcome});
+ const day=s.day,turn=s.turn;
+ async function decide(){
+  for(let attempt=0;attempt<2;attempt++){
+   if(!available()){record('expired');return;}
+   const latest=()=>s.feed.findLast(e=>e.kind==='speech'&&e.to.includes(p.id))?.i??null;
+   const before=latest(),{v,scr}=screenFor(s,p.id),heard=v.feed.filter(e=>e.kind==='speech').slice(-5);
+   const seen=heard.at(-1)?.i??null;
+   const context=reply?'이전에 네게 한 질문도 있다. '+JSON.stringify({이름:reply.question.name,말:reply.question.text}):speechContext[purpose];
+   const prompt=`${AI_BASE(p)} ${AI_RULES} ${defeatsFor(s,p)} ${context} 지금까지 들은 말을 보고 보탤 말이 있으면 짧게 말한다. 할 말이 없으면 말 칸을 비운다. JSON {"말":"...","질문할 사람":[]} ${ADDRESSEE_FORM}\n최근에 네가 들은 대화:\n${heard.map(e=>e.name+' · '+e.text).join('\n')}\n화면:\n${scr.text}`;
+   const limit=stage==='plan'?planLeft(r):phaseLeft(r,({trial:s.cfg.trialSeconds,mafiaTalk:s.cfg.mafiaTalkSeconds,gathering:s.cfg.gatheringSeconds})[stage]);
+   const a=await askScreen(r,v,prompt,purpose,limit);
+   if(!available()){record('expired',seen);return;}
+   if(latest()!==before){record('changed',seen);continue;}
+   if(typeof a?.['말']!=='string'){record('no-answer',seen);return;}
+   const line=clean(a['말']).trim();
+   if(!line){record('passed',seen);return;}
+   spoken(r,p.id,line,{automatic:true,askTo:a['질문할 사람'],replyTo:reply?.question.i});
+   const posted=latest();
+   record(posted===before?'filtered':'said',seen,posted===before?null:posted);
+   return;
   }
  }
- return drain();
+ const result=new Promise((resolve,reject)=>(reply?lane.replies:lane.ordinary).push({decide,resolve,reject}));
+ if(!lane.busy){
+  lane.busy=true;
+  (async()=>{
+   try{
+    while(lane.replies.length||lane.ordinary.length){
+     const job=lane.replies.shift()||lane.ordinary.shift();
+     try{await job.decide();job.resolve();}catch(e){job.reject(e);}
+    }
+   }finally{
+    group.lanes.splice(group.lanes.indexOf(lane),1);
+    if(r.state===s&&s.epoch===epoch&&s.stage==='plan')checkedReady(r);
+   }
+  })();
+ }
+ return result;
 }
-function spoken(r,id,text,options={}){const s=r.state,p=C.find(s,id);if(!p)return null;if(p.bot){const it=intentFrom(text);if(it)p.intendPlace={place:it,epoch:s.epoch};}else if(p.team==='mafia'&&s.turn===2){const t=C.alive(s).find(o=>o.team!=='mafia'&&String(text).includes(o.name)),allies=C.alive(s).filter(b=>b.bot&&b.team==='mafia');if(t&&allies.length){const changed=allies.some(b=>b.nightTarget?.id!==t.id);for(const b of allies)b.nightTarget={id:t.id,epoch:s.epoch};/* 같은 편 컴퓨터 자리가 따른다고 대답한다 */if(changed){const b=allies[0],epoch=s.epoch;r.after(2,()=>{if(r.state===s&&s.epoch===epoch&&b.hp>0)spoken(r,b.id,`좋소. ${t.name}의 집으로 가겠소.`,{automatic:true});});}}}if(options.automatic&&!options.replyTo){const normal=t=>String(t).normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu,'');const value=normal(text);if(s.feed.slice(-24).some(e=>e.kind==='speech'&&e.epoch===s.epoch&&e.place===p.location&&normal(e.text)===value))return null;}if(p.downed)return '쓰러져 있어 말할 수 없습니다.';if(p.hp===0){const ids=s.players.filter(p=>p.hp===0&&!p.downed).map(p=>p.id);C.emit(s,ids,'speech',text,{who:id,name:p.name,dead:true});refresh(r);return null;}if(s.turn===2&&p.team==='town')return '시민 편은 밤에 대화할 수 없습니다.';if(p.hidden){p.hidden=false;C.narrate(s,id,'말을 하면서 자신의 존재를 드러냈습니다.');}
- /* 2026-11-21 사용자 결정: 낮 주택가에서 말하면 그때 골목으로 나간 것으로 친다. 같은 때 말한 사람끼리 서로 듣고 서로 보인다 *//* 2026-11-25 사람 두 자리 판: 남의 집에 찾아가 말하면 골목으로 빠져 같은 집의 쓰러진 사람을 살릴 수 없었다 — 집 안에 (숨지 않은) 다른 사람이 있으면 그 집 안에서 말하고 그 집 사람이 듣는다. 집에 혼자일 때만 예전처럼 골목으로 나간다 */if(p.location==='home'&&s.turn!==2&&!p.alley&&!s.players.some(q=>q.id!==p.id&&(q.hp>0||q.downed)&&!q.hidden&&q.location==='home'&&!q.alley&&(q.houseId||q.id)===(p.houseId||p.id)))p.alley='talk';const ids=C.alive(s).filter(q=>C.sameSpace(s,q,p)).map(q=>q.id);/* 변장한 사람의 말은 속은 사람에게 그 시민의 말로 들린다 */const groups={};for(const w of ids){const v=C.find(s,w);(groups[(C.idFor(s,v,p)||'')+'|'+C.nameFor(s,v,p)]??=[]).push(w);}if(!options.record)for(const who of ids)if(who!==id)globalThis.NoirScenarios?.hearSearchTip?.(C.find(s,who),text);const heardBy=new Map();for(const [k,ws] of Object.entries(groups)){const [wid,nm]=k.split('|');const e=C.emit(s,ws,'speech',text,{who:wid||null,name:nm,...(options.replyTo?{replyTo:options.replyTo}:{})});for(const who of ws)heardBy.set(who,e);}if(s.stage==='trial'&&s.trial&&p.hp>0&&p.location==='hall')quietMark(r)/* 제안 C1a: 말하면 조용함을 다시 셈 */;/* 2026-11-23 사용자: 플레이어끼리의 채팅은 수첩 기록이 되지 않는다. "기록 전하기"로 고른 기록만 전해 들은 주장으로 남는다 */if(options.record)for(const who of ids.filter(w=>w!==id)){C.relayNote(s,who,p,options.record);}refresh(r);
+function spoken(r,id,text,options={}){const s=r.state,p=C.find(s,id);if(!p)return null;if(p.bot){const it=intentFrom(text);if(it)p.intendPlace={place:it,epoch:s.epoch};}else if(p.team==='mafia'&&s.turn===2){const t=C.alive(s).find(o=>o.team!=='mafia'&&String(text).includes(o.name)),allies=C.alive(s).filter(b=>b.bot&&b.team==='mafia');if(t&&allies.length){const changed=allies.some(b=>b.nightTarget?.id!==t.id);for(const b of allies)b.nightTarget={id:t.id,epoch:s.epoch};/* 같은 편 컴퓨터 자리가 따른다고 대답한다 */if(changed&&!aiOn(r)){const b=allies[0],epoch=s.epoch;r.after(2,()=>{if(r.state===s&&s.epoch===epoch&&b.hp>0)spoken(r,b.id,`좋소. ${t.name}의 집으로 가겠소.`,{automatic:true});});}}}if(options.automatic&&!options.replyTo){const normal=t=>String(t).normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu,'');const value=normal(text);if(s.feed.slice(-24).some(e=>e.kind==='speech'&&e.epoch===s.epoch&&e.place===p.location&&normal(e.text)===value))return null;}if(p.downed)return '쓰러져 있어 말할 수 없습니다.';if(p.hp===0){const ids=s.players.filter(p=>p.hp===0&&!p.downed).map(p=>p.id);C.emit(s,ids,'speech',text,{who:id,name:p.name,dead:true});refresh(r);return null;}if(s.turn===2&&p.team==='town')return '시민 편은 밤에 대화할 수 없습니다.';if(p.hidden){p.hidden=false;C.narrate(s,id,'말을 하면서 자신의 존재를 드러냈습니다.');}
+ /* 2026-11-21 사용자 결정: 낮 주택가에서 말하면 그때 골목으로 나간 것으로 친다. 같은 때 말한 사람끼리 서로 듣고 서로 보인다 *//* 2026-11-25 사람 두 자리 판: 남의 집에 찾아가 말하면 골목으로 빠져 같은 집의 쓰러진 사람을 살릴 수 없었다 — 집 안에 (숨지 않은) 다른 사람이 있으면 그 집 안에서 말하고 그 집 사람이 듣는다. 집에 혼자일 때만 예전처럼 골목으로 나간다 */p.alley=speakingPlace(s,p).alley;const ids=C.alive(s).filter(q=>C.sameSpace(s,q,p)).map(q=>q.id);/* 변장한 사람의 말은 속은 사람에게 그 시민의 말로 들린다 */const groups={};for(const w of ids){const v=C.find(s,w);(groups[(C.idFor(s,v,p)||'')+'|'+C.nameFor(s,v,p)]??=[]).push(w);}if(!options.record)for(const who of ids)if(who!==id)globalThis.NoirScenarios?.hearSearchTip?.(C.find(s,who),text);const heardBy=new Map();for(const [k,ws] of Object.entries(groups)){const [wid,nm]=k.split('|');const e=C.emit(s,ws,'speech',text,{who:wid||null,name:nm,...(options.replyTo?{replyTo:options.replyTo}:{})});for(const who of ws)heardBy.set(who,e);}if(s.stage==='trial'&&s.trial&&p.hp>0&&p.location==='hall')quietMark(r)/* 제안 C1a: 말하면 조용함을 다시 셈 */;/* 2026-11-23 사용자: 플레이어끼리의 채팅은 수첩 기록이 되지 않는다. "기록 전하기"로 고른 기록만 전해 들은 주장으로 남는다 */if(options.record)for(const who of ids.filter(w=>w!==id)){C.relayNote(s,who,p,options.record);}refresh(r);
  if(aiOn(r)&&!options.replyTo&&!options.record&&!s.result&&s.stage!=='end'){
   const ordinary=!['summons','trial','vote','verdict','decision'].includes(s.stage);
   if(ordinary||!p.bot){
