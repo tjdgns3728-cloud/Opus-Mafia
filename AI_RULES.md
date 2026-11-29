@@ -1,6 +1,6 @@
 # AI 공통 작업 규칙
-사용자 승인: 2026-11-28(고침). 고칠 때는 사용자 승인을 받는다.
-판: v32. 지난 판(v01~v31)은 `docs/versions/AI_RULES/`에 그대로 있다.
+사용자 승인: 2026-11-29(고침). 고칠 때는 사용자 승인을 받는다.
+판: v33. 지난 판(v01~v32)은 `docs/versions/AI_RULES/`에 그대로 있다.
 
 사용자가 적용 대상으로 지정한 저장소에 같은 내용으로 둔다. 프로젝트 고유의 목표·확정 기준·실행 명령은 `PROJECT.md`에 둔다.
 우선순위: 사용자의 최신 명시 지시 → 이 문서 → `PROJECT.md` → 그 밖의 문서. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L5)
@@ -48,6 +48,7 @@
 - 뜻과 범위가 확인된 기술 선택은 되돌리기 쉬우면 하고 보고한다. 모르는 사용자 뜻은 되돌리기 쉽다는 이유로 대신 정하지 않는다. 되돌리기 어려운 일은 묻는다. [승인 구분의 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L27)
 
 ## 4. 증거와 보고
+- 답이 떠오르면 사용자의 원래 질문과 대조한다. 지금 본 근거로 답할 수 있는 부분과 더 확인해야 할 부분을 가린다. 판단을 바꿀 수 있는 조건이나 다른 결과가 자료에 남아 있으면 그 부분까지 살핀 뒤 답한다. 그래도 알 수 없는 점은 그대로 밝힌다.
 - 기계적으로 확인 가능한 규칙은 자동 테스트로 고정한다. 테스트 결과는 판정이 아니라 증거다. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L31) · [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L29)
 - 증거는 다시 실행할 수 있는 명령과 실제 출력으로 남긴다. 수치는 잰 것만 말한다. [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L368)
 - 파일 시험과 실제 앱·화면에서 확인한 결과를 구분한다. 사용자 경험을 보고할 때는 해당 동작에서 사용자와 시험자가 본 정보나 조작 방법이 달랐다면 그 차이를 적는다. 읽고 안 것과 실행해서 본 것, 직접 본 것·짐작·남이 전한 것을 구분해 말한다. 확인하지 않은 쪽은 "확인 못 함"으로 쓴다. [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L363) · [설치본 시험과 플레이 기록](https://github.com/tjdgns3728-cloud/workbench/blob/e7f8d77/archive/cx_black_ridge_conversation_2026-11-23.tar.gz.age)
