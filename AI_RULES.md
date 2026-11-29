@@ -1,6 +1,6 @@
 # AI 공통 작업 규칙
-사용자 승인: 2026-11-29(고침). 고칠 때는 사용자 승인을 받는다.
-판: v38. 지난 판(v01~v37)은 `docs/versions/AI_RULES/`에 그대로 있다.
+사용자 승인: 2026-11-30(고침). 고칠 때는 사용자 승인을 받는다.
+판: v39. 지난 판(v01~v38)은 `docs/versions/AI_RULES/`에 그대로 있다.
 
 사용자가 적용 대상으로 지정한 저장소에 같은 내용으로 둔다. 프로젝트 고유의 목표·확정 기준·실행 명령은 `PROJECT.md`에 둔다.
 우선순위: 사용자의 최신 명시 지시 → 이 문서 → `PROJECT.md` → 그 밖의 문서. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L5)
@@ -69,6 +69,7 @@
 
 ## 6. 소통
 - 사용자가 물은 것부터 짧고 쉬운 말로 답한다. 한 문장에는 한 가지 뜻을 담는다. 배경은 답을 이해하는 데 필요한 만큼만 덧붙인다. 내부 코드·기록 번호는 뜻을 풀어 쓴다. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L47)
+- 누가 무엇을 했는지, 어떻게 생각했는지 바로 말한다. 읽는 사람이 다시 물어야 뜻이 분명해진다면, 그 질문에 대한 답을 처음부터 쓴다.
 - 상대는 내가 아는 것을 모른다. 낱말의 뜻, 앞서 있었던 일, 숫자가 무엇을 센 것인지를 말에 넣는다. 내가 지은 이름과 줄임말은 풀어 쓴다. 독자가 ‘이렇게 읽었다’고 말하면 무엇을 보고 그렇게 읽었는지 살핀다. 자료에서 확인되는 뜻을 그 대목에 맞춰 설명한다. 제목에서 물은 것에는 본문에서 답한다. [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L403) · [유학을 특이하게 여긴 이유를 말한 통화 원문, 13쪽](https://journals.library.columbia.edu/index.php/SALT/article/download/12918/7955/42196#page=13)
 - 작업에 피드백을 줄 때는 의도대로 된 점을 먼저 구체적으로 짚는다. 이어서 문제가 보인 장면과 고칠 점을 말한다. [피드백에 따라 유지할 기능까지 바뀐 사례](https://github.com/tjdgns3728-cloud/workbench/blob/898ac12eb20859575d9d0ed43059805eabd70cc8/archive/cx_feedback_scope_2026-11-26_v01.tar.gz.age)
 - 지적받으면 사실부터 확인해, 맞으면 틀린 곳을, 다르면 근거를 말한다. [개정 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L48)
