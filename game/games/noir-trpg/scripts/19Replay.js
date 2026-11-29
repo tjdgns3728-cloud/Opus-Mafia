@@ -23,7 +23,7 @@
         if (this.match) {
           const query = new URLSearchParams(location.search);
           this.ui.watchId = query.get('seat');
-          const scene = Number(query.get('scene'));
+          const scene = Number(query.get('frame'));
           return await this.jump(Number.isInteger(scene) && scene > 0 && scene <= this.match.count ? scene - 1 : 0);
         }
       } catch (error) { this.error = error.message; }
@@ -79,7 +79,7 @@
       const rows = item.table.rows.map(row => {
         const player = item.order.find(p => p.id === row.id);
         if (!player) return '';
-        const link = '?replay=' + encodeURIComponent(item.id) + '&amp;seat=' + encodeURIComponent(row.id) + '&amp;scene=' + Number(row.scene || 1);
+        const link = '?replay=' + encodeURIComponent(item.id) + '&amp;seat=' + encodeURIComponent(row.id) + '&amp;frame=' + Number(row.scene || 1);
         return `<tr><th scope="row"><a href="${link}">${esc(player.name)}</a><small>${esc(row.role)}</small></th><td>${esc(row.action)}</td><td>${esc(row.speech)}</td><td>${esc(row.vote)}</td></tr>`;
       }).join('');
       return `<details class="replay-table"><summary>참가자별 행동표 보기 · 결과 포함</summary>

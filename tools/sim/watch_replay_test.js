@@ -14,6 +14,14 @@ const rules = {
 };
 const host = createHost({WebEngine:loadEngine(path.join(web,"runtime")), rules, opts:{replayRoot:folder}});
 async function run() {
+  require(path.join(root,"game/games/noir-trpg/scripts/19Replay.js"));
+  const menu = new globalThis.NoirWatchReplay({});
+  const table = menu.table({id:"board",order:[{id:"s1",name:"도현"}],
+    table:{rows:[{id:"s1",scene:15,speech:"누구 외투인지도 봤어?"}]}});
+  const link = new URL(table.match(/href="([^"]+)"/)[1].replaceAll("&amp;","&"), "http://localhost/play");
+  assert.equal(link.searchParams.get("frame"), "15");
+  assert.equal(link.searchParams.get("seat"), "s1");
+  assert.equal(link.searchParams.has("scene"), false); // Reserved for a game engine scene name.
   for (const watch of [false,true]) {
     const {room,key} = await host.handle({op:"create",name:"관객",watch});
     const send = op => host.handle({op, room, key});
