@@ -1,6 +1,6 @@
 # AI 공통 작업 규칙
 사용자 승인: 2026-11-29(고침). 고칠 때는 사용자 승인을 받는다.
-판: v33. 지난 판(v01~v32)은 `docs/versions/AI_RULES/`에 그대로 있다.
+판: v34. 지난 판(v01~v33)은 `docs/versions/AI_RULES/`에 그대로 있다.
 
 사용자가 적용 대상으로 지정한 저장소에 같은 내용으로 둔다. 프로젝트 고유의 목표·확정 기준·실행 명령은 `PROJECT.md`에 둔다.
 우선순위: 사용자의 최신 명시 지시 → 이 문서 → `PROJECT.md` → 그 밖의 문서. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L5)
@@ -59,7 +59,7 @@
 - **기술 실패**(버그, 환경 차이): 고치고 재발을 막는 테스트를 더한다. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L41)
 - **행동 실패**(넓혀 읽음, 시키지 않은 일): 실제로 한 일과 결과를 적는다. 원인은 확인된 것과 추정을 구분한다. 바로잡을 행동은 현재 요청 범위에서 정한다. [개정 경위](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L98) · [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L282)
 - 모른다고 말하거나 질문한 사실만으로 실패로 취급하지 않는다. 질문 횟수나 즉답 여부를 성과로 대신 쓰지 않는다. 무엇이 불분명했고 답으로 무엇을 알게 됐는지 남긴다. [v24 개정문](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v24.md#L59)
-- 실패는 처음부터, 시키지 않아도 실패 기록에 남긴다. 실패한 사실과, 그 상황을 다시 보고 알 수 있게 대화 기록·결과물로 가는 연결만 적어도 된다. [개정 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L81)
+- 실패는 처음부터, 시키지 않아도 실패 기록에 남긴다. 기록은 그 일을 처음 접하는 사람과 AI도 이해할 수 있게 쓴다. 당시 무엇을 하려 했는지, 실제로 어떤 일이 있었는지 짧고 구체적으로 적는다. 사용자가 문제를 짚은 말은 원문을 살린다. 의도를 짐작한 부분은 짐작이라고 밝힌다. 해당 장면이나 파일을 연결해 다시 볼 수 있게 한다. [개정 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L81)
 - 일을 시작할 때 그 일에 맞는 실패 기록을 읽는다. 기록은 경험(상황·실제 결과·원인 확인/추정)과 맞는 일로, 확인된 방법은 할 행동·이유·조건으로 적는다. 일을 맡길 때 맞는 기록만 준다. [개정 경위](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L88) · [기록 선택의 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L89)
 - 기록을 읽으면 그때와 지금의 같은 점과 다른 점을 살핀다. 기록 속 사실은 지금 확인한 범위에서만 쓴다. 그때의 행동을 다시 선택할 근거는 지금 상황에서 찾는다. [개정 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L73) · [실패 기록](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L536)
 - 같은 실패가 두 번 나오면 다짐이나 장치 대신, 원인이 정확히 드러나게 새 실패 기록으로 남기고 앞 기록과 잇는다. 실패를 막는 것이 아니라 원인을 드러내는 것이 목적이다. [기록을 잇게 된 경위](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L83)
