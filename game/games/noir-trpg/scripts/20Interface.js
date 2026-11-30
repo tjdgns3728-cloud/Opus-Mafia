@@ -531,10 +531,7 @@ function hiddenMoveWarning(v,choice){
  return '<p class="hidden-move-warning">이동 후 숨기 판정에 실패하면 모습이 드러납니다.</p>';
 }
 function placeDistance(v,key){
- if(key===v.me.location)return '지금 위치';
- const meters=C.distanceMeters(v.me.location,key);
- if(!Number.isFinite(meters))return '';
- return '약 '+(Math.round(meters/10)*10).toLocaleString('ko-KR')+'m';
+ return key===v.me.location?'내 위치':'거리 '+C.distance(v.me.location,key);
 }
 function destinationInfo(v,choice,prefix=''){
  const key=choice===''?v.me.location:choice,place=C.places[key];

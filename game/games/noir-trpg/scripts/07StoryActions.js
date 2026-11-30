@@ -97,6 +97,10 @@ function clinicQuestions(s,p,add){
 }
 function acts(s,p,slot){if(!z(s)||p.hp<=0||s.turn===2&&p.team==='town'||slot==='big'&&p.jailEpoch===s.epoch)return [];const out=[],add=(verb,label,fields={})=>out.push({type:'scene',sceneKey:'story-action',verb,label,...fields});
  if(slot==='small'){
+  if(s.turn!==2){
+   const id={tavern:'barkeep',chapel:'bellringer'}[p.location],w=id&&D.npc(s,id);
+   if(w&&w.hp>0&&!w.inside&&w.location===p.location)add('askVisitors',w.name+'에게 누가 다녀갔는지 묻기',{npc:id});
+  }
   if(s.turn!==2)clinicQuestions(s,p,add);
   if(p.location==='chapel'&&z(s).signals.some(e=>e.kind==='candles'))add('inspectSignal','촛대 배치를 살핀다');
   if(p.location==='home'){if(!p.houseId||p.houseId===p.id)/* 2026-11-25: 남의 집 안에서는 "내 집"을 살피지 않음 */add('searchHouse','내 집에 남은 물건을 살핀다',{house:p.id});for(const e of z(s).executions)if(e.day<s.day)add('searchHouse',C().find(s,e.target).name+'의 빈집을 살핀다',{house:e.target});if(p.items.lockpick>0&&s.turn!==2)for(const t of s.players.filter(t=>t.id!==p.id&&!t.masked&&(t.hp<=0||t.location!=='home')&&!z(s).executions.some(e=>e.target===t.id&&e.day<s.day)&&p.picked?.[t.id]!==s.epoch))add('pickHouse',t.name+'의 빈집 자물쇠를 딴다',{house:t.id,hint:'은신 판정입니다. 성공하면 그 집 안을 살핍니다. 못 하면 집에 있던 이웃이 당신을 볼 수 있고, 자물쇠에 긁힌 자국이 남습니다.'});}
@@ -146,7 +150,8 @@ function validAction(s,p,a,slot){return acts(s,p,slot).some(b=>b.verb===a.verb&&
 const politeArt=t=>String(t).replace(/있다([.:])/g,'있습니다$1').replace(/없다\./g,'없습니다.').replace(/않다\./g,'않습니다.').replace(/([았었였했쳤졌갔왔봤])다\./g,'$1습니다.').replace(/보인다\./g,'보입니다.').replace(/자리다\./g,'자리입니다.').replace(/재다\./g,'재입니다.');/* 2026-11-21 */
 function revealArtifact(s,p,a){if(!a)return;const t=['trace','mark','ash'].includes(a.kind)?politeArt(a.text):a.kind==='gun'?(a.reese?'손잡이에 리스의 이니셜이 새겨진 권총입니다. 탄환 ':'남겨진 권총입니다. 탄환 ')+a.ammo+'발이 남아 있습니다.':a.text;D.emit(s,[p.id],t,{actionRecord:true});D.observed(s,p,t,null,a.kind==='note'||a.kind==='extra'?'claim':'evidence','artifact:'+a.id);(a.seen??=[]).push(p.id);}
 function searches(s,p,house){if(p.location!=='home')return;const bombs=q(s).bombs.filter(b=>b.where==='home:'+house),as=z(s).artifacts.filter(a=>a.where==='home:'+house&&!a.destroyed&&!a.taken);const r='집 살피기 → '+(bombs.length?'폭약 '+bombs.length+'개'+(as.length?', ':''):'')+(as.length?'남겨진 물건 있음.':bombs.length?'.':'새 물건 없음.');D.emit(s,[p.id],r,{actionRecord:true});D.observed(s,p,r,house,'evidence','house:'+house+':'+s.epoch);for(const a of as){a.seen??=[];if(!a.seen.includes(p.id))a.seen.push(p.id);revealArtifact(s,p,a);}if(bombs.length&&house===p.id)p.storyKnown.push('planted:'+s.epoch);}
-function resolveAction(s,p,a,rng){const err=validAction(s,p,a,['inspectSignal','searchHouse','inspectArtifact','buyItem','introduceMerchant','merchantJob','pickHouse','bandageNpc','askNpc','clinicDetail'].includes(a.verb)?'small':'big');if(err)return err;const x=q(s),st=z(s),n=a.npc&&D.npc(s,a.npc),t=a.target&&C().find(s,a.target),art=a.artifact&&st.artifacts.find(x=>x.id===a.artifact);st.actions.push({type:a.verb,who:p.id,target:a.target||a.npc,epoch:s.epoch,day:s.day,turn:s.turn,place:p.location});
+function resolveAction(s,p,a,rng){const err=validAction(s,p,a,['inspectSignal','searchHouse','inspectArtifact','buyItem','introduceMerchant','merchantJob','pickHouse','bandageNpc','askNpc','askVisitors','clinicDetail'].includes(a.verb)?'small':'big');if(err)return err;const x=q(s),st=z(s),n=a.npc&&D.npc(s,a.npc),t=a.target&&C().find(s,a.target),art=a.artifact&&st.artifacts.find(x=>x.id===a.artifact);st.actions.push({type:a.verb,who:p.id,target:a.target||a.npc,epoch:s.epoch,day:s.day,turn:s.turn,place:p.location});
+ if(a.verb==='askVisitors')return S.talk(s,p,'npc:'+n.id+':who',true);
  if(a.verb==='askNpc'){if(!D.askClinicWitness(s,p,n))root.NoirScenarios.askNpc?.(s,p,a.npc);return null;}
  if(a.verb==='clinicDetail'){sayClinicStatement(s,p,n,s.events.find(e=>e.id===a.clinicEvent),true);return null;}
  if(a.verb==='searchHouse'){searches(s,p,a.house);return null;}

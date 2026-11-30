@@ -275,15 +275,30 @@ function onDeath(s,p){if(!z(s)||p.storyBodyDropped)return;p.storyBodyDropped=tru
 }
 const topics={hall:[['mayor','reese','해먼드 · 리스와 습격'],['mayor','keys','해먼드 · 열쇠와 근거'],['mayor','rations','해먼드 · 배급과 재판']],warehouse:[['miner','mine','광부 · 갱도와 폭약'],['miner','where','광부 · 직접 본 사람']],tavern:[['barkeep','who','술집 주인 · 오늘 들른 사람'],['barkeep','reese','술집 주인 · 리스의 그날 밤'],['barkeep','rumor','술집 주인 · 요즘 도는 말'],['miner','wages','광부 · 임금과 후원금'],['miner','reese','광부 · 리스의 행적']],clinic:[['nurse','supply','간호사 · 남은 물자'],['nurse','injuries','간호사 · 직접 본 부상']],chapel:[['bellringer','who','종지기 · 오늘 들른 사람'],['bellringer','reese','종지기 · 리스의 장례']],home:[['landlady','night','하숙집 주인 · 간밤의 골목'],['resident','where','이웃 · 밤에 들은 소리'],['child','witness','아이 · 본 것과 못 본 것']],rail:[['merchant','who','암거래 상인 · 다녀간 사람'],['merchant','goods','암거래 상인 · 파는 것']]};
 // 장소마다 정해진 질문을 고르는 말 걸기 메뉴는 쓰지 않는다. 사건 속의 물음은 작은 행동으로 고른다(06StoryDirector의 incidentChoices).
+const doorWitnesses={tavern:'barkeep',chapel:'bellringer'};
+D.rememberVisitor=function(s,visitor){
+ const id=doorWitnesses[visitor.location];
+ if(!id||!s.scenario?.continuation)return;
+ const witness=D.npc(s,id);
+ if(!witness||witness.hp<=0||witness.inside||!C.visible(s,witness,visitor))return;
+ const name=C.nameFor(s,witness,visitor);
+ (witness.visits??=[]).push({who:visitor.id,name,time:C.label(s),place:visitor.location,recognized:name===visitor.name});
+};
+function visitAccount(s,p,witness){
+ const visits=(witness?.visits||[]).filter(v=>v.who!==p.id&&v.place===p.location&&
+  !(witness.recruited&&v.recognized&&C.find(s,v.who)?.team==='mafia')).slice(-3);
+ if(!visits.length)return '제가 직접 본 다른 손님은 없었소.';
+ return visits.map(v=>v.time+'에 '+C.pp(v.name,'이','가')+' 들어왔소.').join(' ');
+}
 function options(s,p){return [];}
 function optionsUnused(s,p){if(!z(s)||p.hp<=0||s.turn===2)return [];const opts=[];for(const [person,topic,label] of topics[p.location]||[]){{const nn=D.npc(s,person);if(nn&&!(nn.hp>0&&nn.location===p.location))continue;}opts.push({topic:'npc:'+person+':'+topic,label});}if(q(s).doyle.hp>0&&q(s).doyle.location===p.location){opts.push({topic:'npc:doyle:mine',label:'도일 · 갱도와 협박'});opts.push({topic:'npc:doyle:keys',label:'도일 · 화약고 열쇠'});}
  for(const def of D.active(s,p))for(const o of def.options.filter(o=>o.slot==='free'))if(!z(s).incidents[def.id].answered?.includes(p.id+':'+o.key))opts.push({topic:'incident:'+def.id+':'+o.key,label:o.label});return opts;
 }
-function talk(s,p,topic,asRecord=false){if(!optionsUnused(s,p).some(o=>o.topic===topic))return '지금 이 장소에서 물을 수 없는 내용입니다.';const [kind,who,what]=topic.split(':');if(kind==='incident')return D.resolveIncident(s,p,{incident:who,branch:what},()=>0.5);const x=q(s),st=z(s);let name={mayor:'해먼드',doyle:'도일',miner:'광부',nurse:'간호사',resident:'주민',child:'아이',barkeep:'술집 주인',bellringer:'종지기',landlady:'하숙집 주인',merchant:'암거래 상인'}[who],line='';const bought=D.npc(s,who)?.recruited,visitors=place=>[...new Set(s.events.filter(e=>e.type==='move'&&!e.hiddenArrival&&e.day===s.day&&e.location===place&&e.actor!==p.id&&!(bought&&C.find(s,e.actor)?.team==='mafia')).map(e=>C.find(s,e.actor)?.name).filter(Boolean))],saidVisitors=(seen,place)=>seen.length?'"오늘 '+seen.slice(0,-1).map(x=>x+', ').join('')+C.pp(seen.at(-1),'이','가')+' 다녀갔소. 뭘 하러 왔는지는 묻지 않았소."':'"오늘은 아직 들른 사람이 없소."';
+function talk(s,p,topic,asRecord=false){if(!optionsUnused(s,p).some(o=>o.topic===topic))return '지금 이 장소에서 물을 수 없는 내용입니다.';const [kind,who,what]=topic.split(':');if(!asRecord&&what==='who'&&['barkeep','bellringer'].includes(who))return '작은 행동으로 방문자를 물어보세요.';if(kind==='incident')return D.resolveIncident(s,p,{incident:who,branch:what},()=>0.5);const x=q(s),st=z(s);let name={mayor:'해먼드',doyle:'도일',miner:'광부',nurse:'간호사',resident:'주민',child:'아이',barkeep:'술집 주인',bellringer:'종지기',landlady:'하숙집 주인',merchant:'암거래 상인'}[who],line='';const bought=D.npc(s,who)?.recruited;
  /* 암거래 상인(2026-11-16): 신용이 가장 앞이라 손님 정보는 말하지 않는다. 물건 이야기는 신용에 따라 다르고, 신용 0이면 판마다 다른 부탁을 한다(물은 사람에게만 그 일이 생긴다) */if(who==='merchant'){const M=D.merchant,m=M?.state(s);if(what==='who')line='"손님 이야기는 하지 않소. 그게 이 장사의 규칙이오."';else if(!M||!m)line='"물건은 있소. 다만 아무에게나 팔지는 않소."';else if(p.team==='mafia'&&m.hostileMafia)line='"당신네 사람들과는 거래하지 않소."';else if(m.locked[p.id])line='"당신에게 팔 물건은 없소."';else if(M.credit(s,p)>=1||m.pending[p.id]>0)line='"물건은 화물칸 안에 있소. 값만 맞으면 되오."';else{line=M.JOBS[m.job].ask;(p.npcHeard??=[]).includes('lead:merchantJob')||p.npcHeard.push('lead:merchantJob');}}
- if(who==='bellringer')line=what==='who'?saidVisitors(visitors('chapel')):'"리스의 시신을 마지막으로 씻긴 사람은 진료소 간호사요."';
+ if(who==='bellringer')line=what==='who'?visitAccount(s,p,D.npc(s,who)):'"리스의 시신을 마지막으로 씻긴 사람은 진료소 간호사요."';
  if(who==='landlady'){const lastNight=st.actions.filter(a=>['combat','attackNpc'].includes(a.type)&&a.turn===2&&a.day===s.day-1),masked=lastNight.some(a=>C.find(s,a.who)?.masked);line=bought?'"조용한 밤이었소. 다들 문을 일찍 걸었지."':masked?'"자정 넘어 얼굴을 천으로 가린 사내가 골목을 지나갔소. 마을 사람 걸음이 아니었소."':lastNight.length?'"자정 넘어 골목에서 발소리가 났소. 어느 집 쪽인지는 모르겠소."':'"조용한 밤이었소. 다들 문을 일찍 걸었지."';}
- if(who==='barkeep'){if(what==='who'){line=saidVisitors(visitors('tavern'));}else if(bought&&what==='rumor')line='"들은 말 없소."';else if(what==='reese')line='"리스는 그날 자정 무렵 여기서 한 잔 하고 화약고 쪽으로 갔소. 누구를 만난다는 말은 없었소."';else if(what==='rumor')line=x.doyle.cowed||st.flags.unionFunded?'"노조에 새 돈이 들어왔다는 말이 도오. 도일은 누구 돈인지 말을 안 하오."':x.doyle.threatened?'"도일이 누구한테 협박을 받는다는 말이 있소. 누가 협박했는지는 모르오."':'"외상 장부가 길어졌소. 품삯이 끊긴 뒤 외상이 늘었소."';}
+ if(who==='barkeep'){if(what==='who'){line=visitAccount(s,p,D.npc(s,who));}else if(bought&&what==='rumor')line='"들은 말 없소."';else if(what==='reese')line='"리스는 그날 자정 무렵 여기서 한 잔 하고 화약고 쪽으로 갔소. 누구를 만난다는 말은 없었소."';else if(what==='rumor')line=x.doyle.cowed||st.flags.unionFunded?'"노조에 새 돈이 들어왔다는 말이 도오. 도일은 누구 돈인지 말을 안 하오."':x.doyle.threatened?'"도일이 누구한테 협박을 받는다는 말이 있소. 누가 협박했는지는 모르오."':'"외상 장부가 길어졌소. 품삯이 끊긴 뒤 외상이 늘었소."';}
  if(who==='mayor')line=what==='reese'?'"고함과 부서지는 소리를 들었소. 창을 열었을 때는 조용했소. 얼굴을 가렸다는 말은 날이 밝고 들었지, 내가 본 건 아니오."':what==='keys'?'"내 열쇠는 가지고 있소. 리스의 것은 어디 갔는지 모르오. 그날 문을 연 사람은 못 봤소."':'"배급은 갱도가 멈춘 동안 버틸 몫이오. 재판은 공개된 고발과 해명 뒤에 표로 정합시다."';
  if(who==='doyle'&&what==='keys')line=D.npc(s,'doyle')?.magazineShown?.[p.id]?'"이미 같이 열어 보지 않았소. 본 그대로요. 리스의 열쇠가 지금 어디 있는지는 나도 모르오."':'"열쇠는 내 손을 떠나지 않소. 정 못 믿겠거든 나를 설득해 보시오. 그럴 만하다 싶으면 같이 화약고를 열어 안을 보여 주겠소."';
  else if(who==='doyle')line=x.doyle.cowed?'"노조 일은 이제 내 손을 떠났소. 더는 묻지 마시오."':s.day===1&&s.turn===0?'"지금 화약고로 가서 문을 열어 보겠소. 아직 잃어버린 수를 확인한 것은 아니오."':x.doyle.threatened?x.doyle.disclosed?'"노조를 넘기라는 협박을 공개했소. 누구를 믿을지는 말이 아니라 곁에서 하는 일을 보겠소."':'"노조를 넘기라는 협박이 왔소. 다른 집들 이름도 적혀 있소. 아직 누구에게까지 말할지 정하지 못했소."':x.secured?'"폭약은 회수했소. 가져간 사람까지 밝혀진 것은 아니오."':'"폭약 세 개가 없어졌소. 열쇠는 나와 시장, 리스가 갖고 있었소."';

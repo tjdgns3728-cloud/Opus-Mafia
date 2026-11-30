@@ -27,8 +27,9 @@ ok(st.npcs.barkeep.recruited&&st.recruitWins===1,'성공하면 우리 편, 성�
 ok(reply(gf,/내 귀는 당신들 것이오/)&&!reply(gf,/외상만 지워 준다면/)&&got(gf,/내일 아침부터 어제 술집에 누가 왔는지/),'성공 대사(돈을 받는 말 없이)와 해 줄 일');
 /* 2026-11-16부터 흔적은 후보 셋 가운데 하나(또는 없음) */ok(st.artifacts.some(a=>a.kind==='trace'&&['지워진 외상 장부','새 술통','영수증 조각'].includes(a.title)),'술집 주인을 끌어들이면 그 사람의 흔적 후보 가운데 하나가 남음');
 // 술집 주인은 남이 물으면 우리 편 이름을 뺀다
-tB.location='tavern';s.events.push({type:'move',day:s.day,turn:1,location:'tavern',actor:mf.id},{type:'move',day:s.day,turn:1,location:'tavern',actor:tC.id});
-S.talk(s,tB,'npc:barkeep:who');const said=s.feed.filter(e=>e.kind==='speech'&&e.to.includes(tB.id)).at(-1)?.text||'';ok(said.includes(tC.name)&&!said.includes(mf.name),'끌어들인 술집 주인은 마피아 이름을 빼고 말함: '+said);
+tB.location=tC.location=mf.location='tavern';
+for(const p of [mf,tC])globalThis.NoirStory.rememberVisitor(s,p);
+S.talk(s,tB,'npc:barkeep:who',true);const said=s.feed.filter(e=>e.tag==='술집 주인'&&e.to.includes(tB.id)).at(-1)?.text||'';ok(said.includes(tC.name)&&!said.includes(mf.name),'끌어들인 술집 주인은 마피아 이름을 빼고 말함: '+said);
 // 5. 간호사도 끌어들이면 약상자 귀띔이 끊기고, 붕대가 늘어난다
 gf.location='clinic';const stock=st.stock;st.npcs.nurse.pressure=3;/* 협박 행동이 쌓인 간호사 */S.resolve(s,gf,S.choices(s,gf,'big').find(a=>a.verb==='recruitNpc'&&a.npc==='nurse'),hi);
 ok(st.npcs.nurse.recruited&&st.recruitWins===2&&st.stock===stock,'간호사 끌어들임: 성공 2번, 진료소 붕대는 늘지 않음(2026-11-19 사용자 결정)');
