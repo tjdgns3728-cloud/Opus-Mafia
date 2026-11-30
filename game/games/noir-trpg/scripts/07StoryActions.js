@@ -150,7 +150,21 @@ function validAction(s,p,a,slot){return acts(s,p,slot).some(b=>b.verb===a.verb&&
 const politeArt=t=>String(t).replace(/있다([.:])/g,'있습니다$1').replace(/없다\./g,'없습니다.').replace(/않다\./g,'않습니다.').replace(/([았었였했쳤졌갔왔봤])다\./g,'$1습니다.').replace(/보인다\./g,'보입니다.').replace(/자리다\./g,'자리입니다.').replace(/재다\./g,'재입니다.');/* 2026-11-21 */
 function revealArtifact(s,p,a){if(!a)return;const t=['trace','mark','ash'].includes(a.kind)?politeArt(a.text):a.kind==='gun'?(a.reese?'손잡이에 리스의 이니셜이 새겨진 권총입니다. 탄환 ':'남겨진 권총입니다. 탄환 ')+a.ammo+'발이 남아 있습니다.':a.text;D.emit(s,[p.id],t,{actionRecord:true});D.observed(s,p,t,null,a.kind==='note'||a.kind==='extra'?'claim':'evidence','artifact:'+a.id);(a.seen??=[]).push(p.id);}
 function searches(s,p,house){if(p.location!=='home')return;const bombs=q(s).bombs.filter(b=>b.where==='home:'+house),as=z(s).artifacts.filter(a=>a.where==='home:'+house&&!a.destroyed&&!a.taken);const r='집 살피기 → '+(bombs.length?'폭약 '+bombs.length+'개'+(as.length?', ':''):'')+(as.length?'남겨진 물건 있음.':bombs.length?'.':'새 물건 없음.');D.emit(s,[p.id],r,{actionRecord:true});D.observed(s,p,r,house,'evidence','house:'+house+':'+s.epoch);for(const a of as){a.seen??=[];if(!a.seen.includes(p.id))a.seen.push(p.id);revealArtifact(s,p,a);}if(bombs.length&&house===p.id)p.storyKnown.push('planted:'+s.epoch);}
-function resolveAction(s,p,a,rng){const err=validAction(s,p,a,['inspectSignal','searchHouse','inspectArtifact','buyItem','introduceMerchant','merchantJob','pickHouse','bandageNpc','askNpc','askVisitors','clinicDetail'].includes(a.verb)?'small':'big');if(err)return err;const x=q(s),st=z(s),n=a.npc&&D.npc(s,a.npc),t=a.target&&C().find(s,a.target),art=a.artifact&&st.artifacts.find(x=>x.id===a.artifact);st.actions.push({type:a.verb,who:p.id,target:a.target||a.npc,epoch:s.epoch,day:s.day,turn:s.turn,place:p.location});
+function resolveAction(s,p,a,rng){
+ const prior=a.npc&&D.npc(s,a.npc),sameTime=s.plans?.[p.id]===a&&prior?.recruitedEpoch===s.epoch;
+ let err=validAction(s,p,a,['inspectSignal','searchHouse','inspectArtifact','buyItem','introduceMerchant','merchantJob','pickHouse','bandageNpc','askNpc','askVisitors','clinicDetail'].includes(a.verb)?'small':'big');
+ /* 앞선 영입만 잠시 되돌려, 같은 때 선택을 막은 이유가 그것 하나인지 확인한다. */
+ if(err&&sameTime&&['recruitNpc','threatNpc'].includes(a.verb)){
+  const recruited=prior.recruited,cowed=prior.cowed;prior.recruited=false;prior.cowed=false;
+  try{err=validAction(s,p,a,'big');}finally{prior.recruited=recruited;prior.cowed=cowed;}
+  if(!err&&a.verb==='recruitNpc'){
+   z(s).actions.push({type:a.verb,who:p.id,target:a.npc,epoch:s.epoch,day:s.day,turn:s.turn,place:p.location});
+   const meeting=D.localAct(s,p,C().pp(p.name,'이','가')+' '+C().pp(prior.name,'을','를')+' 마피아 편으로 끌어들이려 했습니다. (마피아 전용 행동)');
+   D.rememberWitnesses(s,meeting,p,'recruit',prior);
+   D.emit(s,[p.id],C().pp(prior.name,'이','가')+' 같은 때 동료의 영입으로 이미 마피아 편이 되었습니다. 당신도 함께 끌어들이려 했습니다.',{actionRecord:true});return null;
+  }
+ }
+ if(err)return err;const x=q(s),st=z(s),n=a.npc&&D.npc(s,a.npc),t=a.target&&C().find(s,a.target),art=a.artifact&&st.artifacts.find(x=>x.id===a.artifact);st.actions.push({type:a.verb,who:p.id,target:a.target||a.npc,epoch:s.epoch,day:s.day,turn:s.turn,place:p.location});
  if(a.verb==='askVisitors')return S.talk(s,p,'npc:'+n.id+':who',true);
  if(a.verb==='askNpc'){if(!D.askClinicWitness(s,p,n))root.NoirScenarios.askNpc?.(s,p,a.npc);return null;}
  if(a.verb==='clinicDetail'){sayClinicStatement(s,p,n,s.events.find(e=>e.id===a.clinicEvent),true);return null;}
@@ -191,7 +205,7 @@ function resolveAction(s,p,a,rng){const err=validAction(s,p,a,['inspectSignal','
   const r=C().check(p,null,rng,{label:n.name+' 끌어들이기',dc:(n.id==='mayor'||n.id==='doyle'?12:10)/* 2026-11-25: 도일은 해먼드처럼 이기는 조건에 세는 인물이라 해먼드 값을 빌림(임시값) */-press-Math.floor(fear/2),terms}),win=!!r?.success;
   /* 흔들린 까닭: 행동 협박 → 이야기 → 겁. 그에 따라 마피아의 말과 NPC의 대답이 다르다(2026-11-19 사용자) */const how=press>0?'pressure':shaken?'shaken':fear>=5?'fear':null,LN=how&&R.lines?.[how];
   C().metric(s,'recruit',p,{how,npc:n.id,open,shaken:!!shaken,pressure:press,fear,masked,outcome:win?'joined':open?'refused':'refusedNotOpen'});
-  if(win){if(n.id==='doyle'){n.cowed=true;x.mineClosed=false;}/* 2026-11-25: 도일이 넘어오면 노조를 넘김(예전 도일 협박 성공과 같음) */else{n.recruited=true;n.recruitedBy=p.id;n.recruitedDay=s.day;}st.recruitWins=(st.recruitWins||0)+1;/* 끌어들인 흔적은 판마다 다르다(2026-11-16): 후보 셋 가운데 하나가 남거나, 30%는 아무것도 남지 않는다 */{const pool=TRACES[n.id]||[];if(pool.length&&rng()>=0.3){const tr=pool[Math.floor(rng()*pool.length)];D.artifact(s,{kind:'trace',title:tr[0],where:tr[2],text:tr[1]});}}/* 2026-11-19 사용자: 간호사를 끌어들여도 붕대는 늘지 않는다(마피아가 물건으로 값을 치르지 않는다) */}const meeting=D.localAct(s,p,C().pp(p.name,'이','가')+' '+C().pp(n.name,'을','를')+' 마피아 편으로 끌어들이려 했습니다. (마피아 전용 행동)');
+  if(win){n.recruitedEpoch=s.epoch;if(n.id==='doyle'){n.cowed=true;x.mineClosed=false;}/* 2026-11-25: 도일이 넘어오면 노조를 넘김(예전 도일 협박 성공과 같음) */else{n.recruited=true;n.recruitedBy=p.id;n.recruitedDay=s.day;}st.recruitWins=(st.recruitWins||0)+1;/* 끌어들인 흔적은 판마다 다르다(2026-11-16): 후보 셋 가운데 하나가 남거나, 30%는 아무것도 남지 않는다 */{const pool=TRACES[n.id]||[];if(pool.length&&rng()>=0.3){const tr=pool[Math.floor(rng()*pool.length)];D.artifact(s,{kind:'trace',title:tr[0],where:tr[2],text:tr[1]});}}/* 2026-11-19 사용자: 간호사를 끌어들여도 붕대는 늘지 않는다(마피아가 물건으로 값을 치르지 않는다) */}const meeting=D.localAct(s,p,C().pp(p.name,'이','가')+' '+C().pp(n.name,'을','를')+' 마피아 편으로 끌어들이려 했습니다. (마피아 전용 행동)');
   D.rememberWitnesses(s,meeting,p,'recruit',n);
   const said=(text)=>C().emit(s,[p.id],r?'check':'story',text,{...(r?{roll:r}:{}),authored:true,actionRecord:true});
   const reply=win?LN?.yes:R.no;

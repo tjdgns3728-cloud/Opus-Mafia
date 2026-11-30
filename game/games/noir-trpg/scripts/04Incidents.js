@@ -359,7 +359,7 @@ root.BlackRidgeIncidents = [
     "guard": null,
     "default": null,
     "options": [
-      {"key":"read","label":"쪽지를 읽고 제자리에 둔다","result":"“그날 밤 화약고 언덕에서 내려오는 사람을 봤습니다.” 서명은 없습니다.","slot":"small","effect":"confessionRead","fact":"익명 쪽지에 그날 밤 화약고 언덕에서 내려오는 사람을 봤다고 적혀 있다.","check":null,"next":null},
+      {"key":"read","label":"쪽지를 읽고 제자리에 둔다","result":"“그날 밤 화약고 언덕에서 내려오는 사람을 봤습니다.” 서명은 없습니다.","slot":"small","effect":null,"fact":"익명 쪽지에 그날 밤 화약고 언덕에서 내려오는 사람을 봤다고 적혀 있다.","check":null,"next":null},
       {"key":"take","label":"쪽지를 챙겨 공개할 준비를 한다","result":"쪽지를 챙김. 공개할지는 당신이 정함.","slot":"big","effect":"takeConfession","fact":"헌금함에서 얻은 익명 쪽지: 화약고 언덕에서 내려오는 이를 봤다고 주장하지만 이름은 없다.","check":null,"next":"confessionReturn"},
       {"key":"watch","label":"몸을 숨기고 헌금함을 지켜본다","result":"몸을 숨기고 헌금함을 지킴.","slot":"big","effect":"watchConfession","fact":null,"check":["agility",12],"next":"confessionReturn"}
     ]

@@ -773,8 +773,11 @@ function linkRepeatedSightings(text,known){
  for(const [i,k] of known.entries()){
   if(k.kind!=='observed'||!k.text.includes('마피아 전용 행동')||counts.get(k.text)!==1)continue;
   const body=k.text.trim(),ref='같은 목격 · 수첩 기록 '+(i+1);
-  const chunks=text.split(body);if(chunks.length<3)continue;
-  text=chunks.shift()+body+chunks.join(ref);
+  const start=text.indexOf('■ 내 단서\n'),end=start<0?-1:text.indexOf('\n■ ',start+1);
+  const before=start<0?text:text.slice(0,start),notes=start<0?'':text.slice(start,end<0?text.length:end),after=end<0?'':text.slice(end);
+  if((before+after).split(body).length<2)continue;
+  let seen=false;const reduce=part=>part.replaceAll(body,()=>{if(!seen){seen=true;return body;}return ref;});
+  text=reduce(before)+notes+reduce(after);
  }
  return text;
 }
