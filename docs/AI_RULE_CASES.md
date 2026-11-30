@@ -57,3 +57,11 @@
 11월 29일, 사용자는 AI가 제시한 결과를 두고 “알집으로 보여주시면 제가 어떻게 아나요?”라고 물었다. 이후 설명과 실제 대화가 붙어 있는 HTML 보고서가 제공됐다. 독자는 압축을 풀지 않고도 두 AI가 한 말을 펼쳐서 비교할 수 있었다. [다시 쓴 보고서와 당시 대화 자료 · 봉인본](https://github.com/tjdgns3728-cloud/workbench/blob/e0aa5eac4d45112e49f383bcb7eb5d83dfbc564f/archive/cx_astra_observation_2026-11-29_v01.tar.gz.age)
 
 v34는 처음 읽는 AI도 실패한 장면을 알 수 있게 쓰도록 했고, v38은 설명 옆에서 원본을 열게 했다. v39에서는 누가 무엇을 했고 어떻게 생각했는지 밝히도록 했다. 아래 링크로 각 판에서 **실제로 바뀐 문장**을 볼 수 있다. 위 대화가 세 개정을 모두 일으켰는지는 확인되지 않았다. [v34 변경](https://github.com/tjdgns3728-cloud/Opus-Mafia/commit/1037418c28d4fa406341273e708ac1f37fbca2c4) · [v38 변경](https://github.com/tjdgns3728-cloud/Opus-Mafia/commit/ab98345e2357ea63e15d219b706dfc315d38b130) · [v39 변경](https://github.com/tjdgns3728-cloud/Opus-Mafia/commit/d77f2bd9a1c8896d085baad2dc126300fb54940d)
+
+<a name="shared-dialogue"></a>
+
+## 사용자가 옮긴 평가는 누가 썼고, 무엇을 공유해도 될까? · 4·5절
+
+- **누가 말하고 누가 옮겼나.** 사용자는 다른 AI의 평가문을 Codex에게 보여 주고 의견을 물었다. 평가문을 쓴 모델이 네온 high였다는 점은 사용자가 뒤에 알려 주었다. 평가를 쓴 쪽은 네온, 글을 전달하고 질문한 쪽은 사용자, 그 질문에 답한 쪽은 Codex였다.
+- **사용자 → Codex · 공유용 재서술**　다른 AI가 읽을 대화에는 사적인 배경을 일반적인 말로 바꾸면서도 제가 물은 뜻을 남길 수 있나요?
+- **Codex가 한 일.** 사적인 배경을 덜어 낸 예문을 보여 주고, 실패 기록에도 같은 방식을 적용하자고 제안했다. 위 질문과 뒤이어 사용자가 규칙 수정을 요청한 일은 각각 따로 기록한다.
