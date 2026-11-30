@@ -125,7 +125,7 @@ function botTalk(r,kind){const s=r.state,epoch=s.epoch,stage=s.stage;const pool=
   const talk=queueSpeech(r,p,kind==='trial'?'재판 발언':'회관 대화');
   if(kind==='trial'){
    const {v,scr}=screenFor(s,p.id);
-   const a=await askScreen(r,v,`${AI_BASE(p)} ${AI_RULES} ${defeatsFor(s,p)} 지금은 재판 대화 시간이다. ${PRESS_FORM} ${screenAnswer}\n화면:\n${scr.text}`,'재판 대화',phaseLeft(r,s.cfg.trialSeconds));
+   const a=await askScreen(r,v,`${AI_BASE(p)} ${AI_RULES} ${defeatsFor(s,p)} 재판에서 할 말은 별도로 물었다. 여기서는 지금 누를 재판 화면 버튼을 고른다. 누를 버튼이 없으면 {"누름":[]}으로 답한다. ${PRESS_FORM} ${screenAnswer}\n화면:\n${scr.text}`,'재판 대화',phaseLeft(r,s.cfg.trialSeconds));
    if(r.state===s&&s.epoch===epoch&&s.stage===stage&&p.hp>0)pressAll(r,p,v,scr,a?.['누름'],'재판 대화');
   }
   await talk;

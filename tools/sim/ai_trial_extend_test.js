@@ -43,6 +43,7 @@ const btn=(scr,re)=>scr.buttons.find(b=>re.test(b.label));
  {const s=fresh('trial');const r=room(s,(purpose)=>purpose==='재판 대화'?{'누름':[{'버튼':'시간 30초 추가'}],'말':'시간이 더 필요합니다.'}:null);
   T.botTalk(r,'trial');for(const f of r.afters)await f();const pr=r.prompts.filter(q=>q.purpose==='재판 대화');
   ok(pr.length>=1&&pr.every(q=>/"누름":\[\{"버튼":""/.test(q.p)&&/\[시간 30초 추가\]/.test(q.p)),'재판 대화 물음에 누름 칸과 화면의 [시간 30초 추가] · 물음 '+pr.length);
+  ok(pr.every(q=>q.p.includes('재판에서 할 말은 별도로 물었다.')&&q.p.includes('{"누름":[]}')),'재판 발언과 버튼 선택을 구분하고 버튼을 누르지 않을 때도 답할 수 있음');
   const used=(s.trial.extended||[]);ok(used.length===pr.length&&r.extended===30*pr.length,'AI가 누르면 사람처럼 한 사람당 한 번 30초 · '+used.join(',')+' / '+r.extended+'초');
   ok(s.feed.some(e=>/재판 시간을 30초 늘렸습니다/.test(e.text||'')),'모두에게 "재판 시간을 30초 늘렸습니다" 알림');}
  // 7) 회관 대화에서는 말과 대답을 요청할 사람을 고른다. 행동 버튼은 주지 않는다.
