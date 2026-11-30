@@ -837,7 +837,7 @@ const NoirScreen={
   const wins=[],first=ctx.buttons.length;
   for(const b of ctx.buttons.slice(0,first)){if(b.disabled)continue;const d=b.data,S=d['data-slot'];let html='',kind=null;
    if(b.do==='action-group'){const T=d['data-type'];u.actionSlot=S;u.options=u.optionsBySlot?.[S]||[];const opts=u.options.filter(x=>groupOf(x)===T);if(!opts.length)continue;
-    if(T==='publish'){u.pressDraft={photo:me.photos?.[0]?.id,'press-headline':'','press-article':''};html=u.pressDialog(v);b.win={kind:'publish',photos:(me.photos||[]).filter(p=>!p.published).map(p=>({value:p.id,name:screenFlat(`${p.time} · ${C.places[p.place].name} · ${p.subjects.find(s=>s.id===p.target)?.name||'현장'}`)}))};}
+    if(T==='publish'){u.pressDraft={photo:me.photos?.[0]?.id,'press-headline':'','press-article':''};html=u.pressDialog(v)+'<p>적은 글에 제목과 본문을 순서대로 담습니다. 한 글로 보낼 때는 첫 줄에 제목을 쓰고 다음 줄부터 본문을 씁니다.</p>';b.win={kind:'publish',photos:(me.photos||[]).filter(p=>!p.published).map(p=>({value:p.id,name:screenFlat(`${p.time} · ${C.places[p.place].name} · ${p.subjects.find(s=>s.id===p.target)?.name||'현장'}`)}))};}
     else if(opts.length===1&&!opts[0].warn&&!PICK_TYPES.includes(opts[0].type)&&groupOf(opts[0])===opts[0].type/* 2026-11-28: 사람 화면과 같이 묶음 단추는 창을 보인다 */){b.win={kind:'direct',action:opts[0],slot:S};continue;}
     else if(T.startsWith('group:')){u.actionPicker={type:T,epoch:v.epoch,stage:v.stage,slot:S};const all=u.pickerChoices(),kinds=[...new Map(all.map(a=>[a._kind,a])).values()];if(!kinds.length)continue;const parts=[],wk=[];kinds.forEach((k,i)=>{u.actionPicker={type:T,epoch:v.epoch,stage:v.stage,slot:S,kind:k._kind};let h=u.pickerView(v);if(!h)return;h=h.replace(/<p class="picker-summary">[\s\S]*?<\/p>/,'').replace(/<p class="picker-warn">[\s\S]*?<\/p>/,'');const fields=screenFields(h).filter(x=>x.key!=='kind');{/* 2026-11-25: 대상을 고르면 사람 화면에 나오는 행동 글·설명·경고를 대상마다 */const ko=all.filter(a=>a._kind===k._kind);if(ko.length&&sceneKind(ko[0]))h=h.replace(/<p class="pick-hint">[\s\S]*?<\/p>/,'')+ko.map(o=>`<p>${E(o.label)}${o.hint?': '+E(o.hint):''}${o.warn?' · 경고 · '+E(o.warn):''}</p>`).join('');}if(i>0){h=h.replace(/<!--kinds-->[\s\S]*?<!--\/kinds-->/,'').replace(/<small>[^<]*<\/small><h2 id="picker-title">[^<]*<\/h2>/,'');/* 더 고를 것도 덧붙일 설명도 없으면 그 행동의 칸은 쓰지 않음 */if(!screenText(h,{buttons:[],terms:new Map(),checks:[],people:new Set()}).trim()){wk.push({kind:k._kind,name:k._kindName,fields,opts:all.filter(a=>a._kind===k._kind)});return;}}parts.push(i===0?h:`<p>「${E(k._kindName)}」${OBJ(k._kindName)} 고르면:</p>`+h);wk.push({kind:k._kind,name:k._kindName,fields,opts:all.filter(a=>a._kind===k._kind)});});html=parts.join('');b.win={kind:'group',type:T,slot:S,kinds:wk};}
     else{const q={type:T,epoch:v.epoch,stage:v.stage,slot:S};u.actionPicker=q;if(T==='attack'){/* 2026-11-25: 사람 화면과 같은 순서(밤에는 집 습격이 맨 위)의 첫 대상 */const own=u.pickerChoices().find(a=>a.type==='attack');if(own)q.target=own.target;}html=u.pickerView(v);if(!html)continue;const all=u.pickerChoices();
@@ -878,7 +878,17 @@ const NoirScreen={
    case 'stay-here':return {req:{type:'night-stay',epoch:v.epoch,stage:v.stage}};
    case 'action-group':{if(!w)return {error:'열리지 않는 버튼: '+name};if(w.kind==='direct')return A(w.action,w.slot);
     if(w.kind==='group'){const k=screenMatch(w.kinds.map(x=>({value:x.kind,name:x.name})),picks),K=w.kinds.find(x=>x.kind===(k?k.value:w.kinds[0].kind));const q={};for(const fl of K.fields){const hit=screenMatch(fl.options,picks);q[fl.key]=hit?hit.value:fl.options[0]?.value;}const chosen=K.opts.find(x=>PICK_KEYS.every(kk=>!x[kk]||q[kk]===undefined/* 2026-11-25: 창에 고를 칸이 없는 항목은 맞춰 보지 않음 */||x[kk]===q[kk]));if(!chosen)return {error:'고른 항목으로 할 수 있는 행동이 없음: '+name+' '+picks.join(', ')};const {_kind,_kindName,...clean}=chosen;return A(clean,w.slot);}
-    if(w.kind==='publish'){const photo=screenMatch(w.photos,picks)||w.photos[0];if(texts.length===1){/* 2026-11-25 run33: 칸 이름을 붙여 한 글로 적은 신문 제목·본문을 두 칸으로 읽음 */const m=/^\s*(?:신문\s*)?제목\s*[:：]\s*([^\n]+)\n[\s\S]*?(?:기사\s*)?본문\s*[:：]\s*([\s\S]+)$/.exec(texts[0]);if(m)texts.splice(0,1,m[1].trim(),m[2].trim());}if(!texts[0]||!texts[1])return {error:'신문 제목과 기사 본문을 적어야 함'};return A({type:'publish',photo:photo?.value,headline:texts[0].slice(0,80),article:texts[1].slice(0,500)},'big');}
+    if(w.kind==='publish'){
+     const photo=screenMatch(w.photos,picks)||w.photos[0];
+     if(texts.length===1){
+      const draft=texts[0];
+      const labeled=/^\s*(?:신문\s*)?제목\s*[:：]\s*([^\n]+)\n[\s\S]*?(?:기사\s*)?본문\s*[:：]\s*([\s\S]*)$/.exec(draft);
+      const lines=labeled||(!/^(?:(?:신문\s*)?제목|(?:기사\s*)?본문)\s*[:：]/.test(draft)&&/^([^\r\n]{1,80})\r?\n([\s\S]+)$/.exec(draft));
+      if(lines)texts.splice(0,1,lines[1].trim(),lines[2].trim());
+     }
+     if(!texts[0]||!texts[1])return {error:'신문 제목과 기사 본문을 적어야 함'};
+     return A({type:'publish',photo:photo?.value,headline:texts[0].slice(0,80),article:texts[1].slice(0,500)},'big');
+    }
     if(w.type==='move'&&!screenMatch(w.fields.find(f=>f.key==='place')?.options||[],picks))return {error:'갈 장소를 골라 주세요.'};
     const q={type:w.type};for(const f of w.fields){const hit=screenMatch(f.options,picks);q[f.key]=hit?hit.value:f.options[0]?.value;}
     const chosen=w.opts.find(x=>PICK_KEYS.every(k=>!x[k]||q[k]===undefined/* 2026-11-25: 창에 고를 칸이 없는 항목은 맞춰 보지 않음(구매 창의 item) */||x[k]===q[k]));if(!chosen)return {error:'고른 항목으로 할 수 있는 행동이 없음: '+name+' '+picks.join(', ')};
