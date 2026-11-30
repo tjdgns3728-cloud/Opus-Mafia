@@ -325,7 +325,7 @@ nav button{min-height:40px;font-size:12px}
 /* The same tracks hold the location, scene, notes, conversation and actions in every phase. */
 #noir .layout>.center{
  position:relative;grid-template-columns:minmax(0,1fr);
- grid-template-rows:72px minmax(48px,.85fr) 68px 32px minmax(70px,1fr) 30px 46px clamp(120px,22dvh,190px);
+ grid-template-rows:72px minmax(48px,.85fr) 68px 32px minmax(70px,1fr) 30px 46px calc(clamp(120px,22dvh,190px) + var(--action-extra,0px));
 }
 .center>.location-bar,.center>.chat-clock,.center>.scene-info,.center>.actions{min-height:0;overflow:auto}
 .center>.scene-info{display:flex;flex-direction:column}
@@ -375,9 +375,6 @@ nav button{min-height:40px;font-size:12px}
  #noir.replay-mode .layout{flex:none;height:auto;max-height:none}
  #noir.replay-mode .replay-bar{flex:none}
  .destination-list{grid-template-columns:repeat(3,minmax(0,1fr))}
- .watch-seats{justify-content:flex-start}
- .watch-seats>div{flex:1;grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
- .watch-seats button{min-height:30px;padding:3px}
  .destination-bottom{flex-direction:column;align-items:stretch}
  .destination-list>div>button,.destination-footer button{min-height:44px}
 }
@@ -438,25 +435,29 @@ nav button{min-height:40px;font-size:12px}
 .place-scene{container-type:size}
 .place-scene>img,.place-scene>.house-interior{
  position:absolute;inset:0;margin:auto;width:min(100cqw,250cqh);height:min(100cqh,40cqw);
- object-fit:cover;object-position:center;overflow:hidden;filter:saturate(1.368) brightness(1.27)
+ object-fit:cover;object-position:center;overflow:hidden;filter:saturate(1.0944) brightness(1.27)
 }
-.place-scene.night>img{filter:saturate(1.15425) brightness(1.10)}
-.place-scene>.house-interior{filter:saturate(.855)}
-.place-scene.night>.house-interior{filter:saturate(.855) brightness(.87)}
+.place-scene.night>img{filter:saturate(.9234) brightness(1.10)}
+.place-scene>.house-interior{filter:saturate(.684)}
+.place-scene.night>.house-interior{filter:saturate(.684) brightness(.87)}
 .house-interior::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:100%;aspect-ratio:1;
  background:url('/project/assets/places.png') 100% 100% / 300% 200% no-repeat}
-#noir:has(>.watch-seats){display:flex;flex-direction:column}
-#noir:has(>.watch-seats)>.layout{width:100%;flex:1;min-height:0}
-#noir:has(>.watch-seats)>header{flex-shrink:0}
-.watch-seats{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;padding:4px 10px;
- position:relative;z-index:1101;flex:none;background:#1c1c1c;border-bottom:1px solid var(--line);font-size:12px}
-.watch-seats>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(44px,auto);gap:4px}
-.watch-seats button{padding:3px 9px;min-height:28px;line-height:1.2}
-.watch-seats button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#373025}
+#noir:has(>.layout[data-spectator]){display:flex;flex-direction:column}
+#noir>.layout[data-spectator]{width:100%;flex:1;min-height:0}
+@media(min-width:801px){
+ /* Give the space freed by the old seat bar to the action panel; keep the photo at its established size. */
+ #noir>.layout[data-spectator]{--action-extra:37px}
+}
+#noir:has(>.layout[data-spectator])>header{flex-shrink:0}
+#noir>.layout[data-spectator]>.people{position:relative;z-index:305}
+#noir .people-list:has(.watch-player){gap:8px}
+#noir .people .watch-player[aria-pressed=true]{background:#343029;outline:1px solid var(--gold);outline-offset:-1px}
+#noir .watch-player[aria-pressed=true]::before{background:var(--gold)}
+#noir .watch-player small{margin-left:auto;color:var(--muted)}
 #noir .self-card>p{margin:4px 0;line-height:1.35}
 #noir .self-card>p strong{margin-right:5px}
 @media(max-width:800px){
- #noir:has(>.watch-seats)>.layout{flex:none;height:auto;max-height:none}
+ #noir>.layout[data-spectator]{flex:none;height:auto;max-height:none}
  #noir.replay-mode .replay-bar{height:112px;min-height:112px;flex-basis:112px;display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:repeat(3,30px);align-content:center;justify-content:start;gap:3px 7px;padding:3px 8px}
  .replay-bar>nav{grid-column:1 / 3;grid-row:2}
  .replay-bar>#replay-day{grid-column:3;grid-row:2;min-width:0}

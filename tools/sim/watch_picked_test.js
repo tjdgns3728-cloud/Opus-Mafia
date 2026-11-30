@@ -56,10 +56,10 @@ const btns=h=>[...h.matchAll(/<button([^>]*data-do="action-group"[^>]*)>([\s\S]*
 {const s=fresh(),w=T.ROOM.watch({state:s}),u=ui(null);const n={watching:true,status:'play',room:'K7QM',watchers:1,view:w};
  let m=u.watchPick(n);ok(m.view?.me?.id===w.order[0].id&&u.watchAll,'처음엔 첫 플레이어의 화면');
  u.watchId=w.order[3].id;m=u.watchPick(n);ok(m.view?.me?.id===w.order[3].id,'고른 플레이어('+w.order[3].name+')의 화면');
- u.now=m;const h=u.play(m.view);ok(h.includes('aria-label="관전할 플레이어"')&&h.includes('aria-pressed="true">'+w.order[3].name+'</button>'),'위쪽에 "관전 · '+w.order[3].name+'의 화면"');
+ u.now=m;const h=u.play(m.view),left=h.split('<aside class="people">')[1].split('</aside>')[0];
+ ok(left.includes('aria-label="관전할 플레이어"')&&left.includes('data-id="'+w.order[3].id+'" aria-pressed="true"'),'왼쪽에서 고른 자리 표시');
+ ok((left.match(/data-do="watch-seat"/g)||[]).length===8&&!h.split('<aside class="people">')[0].includes('data-do="watch-seat"'),'왼쪽 플레이어 목록에서만 여덟 자리 선택');
  ok(/id="draft"[^>]*disabled/.test(h),'관전 중에는 말 칸을 쓸 수 없음');
- ok(u.watchSeatPicker().match(/data-do="watch-seat"/g)?.length===8,'시점 선택으로 누구의 화면이든 열 수 있음');
- ok(h.includes('data-do="roster-toggle"')&&h.includes('aria-expanded="false"'),'현장 명단은 접힌 상태로 시작');
  const plain={watching:false,status:'play',view:C.view(s,s.players[0].id)};ok(u.watchPick(plain)===plain&&u.watchAll===null,'관전이 아닌 방은 그대로');}
 // All eight seats stay accessible through the viewpoint control, separately from visible people.
 {const s=fresh(),before=JSON.stringify(s.players);T.ROOM.watch({state:s});ok(JSON.stringify(s.players)===before,'관전으로 참가자의 목격 수첩이 바뀌지 않음');}
@@ -70,9 +70,10 @@ const btns=h=>[...h.matchAll(/<button([^>]*data-do="action-group"[^>]*)>([\s\S]*
  for(const seat of w.order){
    const u=ui(null);u.watchId=seat.id;u.now=u.watchPick({watching:true,status:'play',room:'K7QM',view:w});
    const v=u.now.view,plain=ui(v);
-   ok(JSON.stringify(u.herePlayers(v))===JSON.stringify(plain.herePlayers(v)),'관전 명단은 '+seat.name+'이 볼 수 있는 사람만 표시');
+   const normal=plain.play(v).split('<aside class="people">')[1].split('</aside>')[0];
+   ok(!normal.includes('data-do="watch-seat"')&&!normal.includes('data-type="player" data-id="'+dead.id+'"'),'직접 플레이 명단에는 사망한 자리 없음');
    ok(!u.herePlayers(v).some(p=>p.id===dead.id)&&u.deadCards(v).includes(dead.name),'사망자는 사망자 목록에 표시');
-   ok((u.watchSeatPicker().match(/data-do="watch-seat"/g)||[]).length===8,'여덟 자리의 이름 버튼이 보임');
+   ok((u.spectatorRows().match(/data-do="watch-seat"/g)||[]).length===8,'여덟 자리의 이름 버튼이 보임');
    u.render=()=>{};
    u.switchSeat(dead.id);
    ok(u.now.view.me.id===dead.id&&u.now.view.me.hp===0,'클릭한 사망자의 화면과 체력 표시');
