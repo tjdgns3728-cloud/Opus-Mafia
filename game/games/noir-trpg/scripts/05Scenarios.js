@@ -4,7 +4,7 @@ const C=()=>root.NoirTRPG;
 /* 2026-11-24 사용자 새 방향: 첫 글은 사실만 짧게 */const OPENING='리스가 얼굴을 가린 사람들과 싸우다 숨졌다. 선로가 끊겨 지원은 {arrive}일째 아침에 온다.';
 const CHILD_DIR={chapel:'교회 쪽으로',cart:'갱도 쪽으로',barrel:'술집 뒷마당으로',medbox:'진료소 뒤 창고 쪽으로'};
 function childSpot(s){return s.scenario?.rumor?.child||s.scenario?.spots?.[0]||'chapel';}
-function childReport(s){return '그날 밤 누군가 '+CHILD_DIR[childSpot(s)]+' 갔다. 얼굴은 못 봤다.';}
+function childReport(s){return '리스가 죽던 밤에 누가 '+CHILD_DIR[childSpot(s)]+' 가는 걸 봤어요. 얼굴은 못 봤어요.';}
 function childOrigin(s){return 'npc:direction:'+childSpot(s)+':child';}
 /* 2026-11-24 사용자 새 방향: 직업 도입은 내가 아는 단서와 직업 규칙만 짧게 */const hooks={
  sheriff:["동료의 빈 총집","hall","리스의 빈 총집과 수첩을 받음(리스는 당신의 순찰 동료).\n수첩의 화약고 열쇠 주인: 해먼드, 도일, 번져서 못 읽는 이름 1. 마지막 장은 찢기고 눌린 자국이 남음.\n소문: 자정쯤 리스가 화약고 쪽으로 갔다(광부).\n리스의 권총은 지금 회관 안 누군가의 외투 속에 있음."],
@@ -22,8 +22,8 @@ function childOrigin(s){return 'npc:direction:'+childSpot(s)+':child';}
 };
 /* 2026-11-25 사용자: "단서나 내 단서 같은 것은 게임 시스템에 단서로 넣고 볼 수 있게 하고 게임마스터가 게임을 이야기 하듯 설명해주는게 맞는데" — 첫 이야기는 진행자 서술로 하고, 단서는 수첩에 한 줄씩 넣는다(사실은 그대로, 새 사실 없음) */
 const OPENING_NARR='보안관 리스가 살해됐습니다. 범인은 주민들 사이에 있습니다.';
-const HALL_NARR='도일이 갱도 입구의 화약고를 열러 갑니다.';
-const HALL_CLUE='갱도 입구 화약고 앞에 끝을 비틀어 만 담배꽁초가 있었다. 리스도 담배를 그렇게 말았다.';
+const HALL_NARR='갱도 입구의 화약고 앞에서 리스가 피우던 모양의 담배꽁초가 나왔습니다. 도일이 그곳을 열러 갑니다.';
+const HALL_CLUE='화약고 앞에서 끝이 비틀린 담배꽁초가 나왔다. 리스도 담배 끝을 그렇게 말았다.';
 /* 직업 도입 글(hooks의 셋째 칸, 줄마다 하나) 가운데 단서인 줄만 수첩에 넣는다. 능력·소지품 설명과 마피아의 폭약 줄(작전 기록에 이미 있음)은 넣지 않는다 */
 const HOOK_CLUES={sheriff:[0,1,2,3],doctor:[0,1,2],jailor:[1],guard:[0],detective:[0,1],reporter:[1],godfather:[1,2],mafioso:[0,2],consigliere:[1],kidnapper:[2],lawyer:[1],pharmacist:[1]};
 function clueNote(s,p,text,source,team=false){const kind=/^(소문|아이의 말):/.test(text)?'claim':'observed';const n=C().learn(s,p.id,text,null,source,kind);if(n&&text.startsWith('아이의 말:'))n.origin=childOrigin(s);if(n&&team)n.teamOnly=true;return n;}

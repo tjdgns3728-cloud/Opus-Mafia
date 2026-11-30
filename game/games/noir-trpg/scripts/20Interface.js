@@ -380,7 +380,14 @@ class UI extends WebEngine.Component{
    default: return '';
   }
  }
- right(v){const p=v.me;if(this.tab==='story')return this.storyShelf(v);if(this.tab==='notes')return `<h3>내 단서</h3>${v.bombPlaces?.length?`<p>${p.team==='mafia'?'숨겨 둔 폭약':'찾은 폭약'} · ${v.bombPlaces.map(key=>E(C.places[key].name)).join(', ')}</p>`:''}${p.known.some(k=>k.kind==='observed'&&k.text?.endsWith('에게 다가가 낮은 목소리로 무언가를 권합니다.'))?'<p>옛 목격 기록의 “낮은 목소리로 무언가를 권합니다”는 마피아 전용 행동인 끌어들이기 시도를 뜻합니다.</p>':''}<div class="facts">${p.known.map((k,i)=>[k,i]).reverse().map(([k,i])=>`<article><small>기록 ${i+1} · ${E(k.time)} · ${E(k.source)}${k.via?.length>1?' · 전달 순서 '+E(k.via.join(' → ')):''} · ${k.kind==='claim'?'전해 들은 주장':'확인한 기록'}${k.time===`${v.day}일째 ${v.turn===2?'밤':'낮'}`?' · 새 기록':''}</small><p>${this.richText(k.text)}</p>${p.hp>0&&!(v.turn===2&&p.team==='town')?`<button data-do="share" data-id="${E(k.id)}">기록 ${i+1} 대화로 전하기</button>`:''}</article>`).join('')}</div>`;if(this.tab==='press')return this.pressShelf(v);if(this.tab==='bag')return `<h3>소지품</h3><p>소지금 <b>${p.money??0}</b></p>${Object.entries(p.items).filter(([id,n])=>Number(n)>0).map(([id,n])=>`<div class="item"><span>${C.weapons[id]?.name||({dynamite:'폭약',bandage:'붕대',medicine:'치료제',ammo:'탄약',camera:'사진기',notebook:'리스의 수첩',vest:'방탄복',morphine:'군용 모르핀',lockpick:'자물쇠 따개',flashlight:'손전등',shovel:'삽'})[id]||id}</span><b>${n}</b>${ITEM_DESC[id]?`<small class="item-desc">${ITEM_DESC[id]}</small>`:''}</div>`).join('')}`;
+ clueTip(k){
+  if(k.source==='처음 단서'&&k.text.includes('담배꽁초'))return '갱도 입구에서 현장 수색으로 다른 흔적을 찾을 수 있습니다.';
+  const child=/^npc:direction:(chapel|cart|barrel|medbox):child$/.exec(k.origin||'');
+  if(!child)return '';
+  const place={chapel:'chapel',cart:'warehouse',barrel:'tavern',medbox:'clinic'}[child[1]];
+  return C.places[place].name+'에서 다른 목격자를 찾아볼 수 있습니다.';
+ }
+ right(v){const p=v.me;if(this.tab==='story')return this.storyShelf(v);if(this.tab==='notes')return `<h3>내 단서</h3>${v.bombPlaces?.length?`<p>${p.team==='mafia'?'숨겨 둔 폭약':'찾은 폭약'} · ${v.bombPlaces.map(key=>E(C.places[key].name)).join(', ')}</p>`:''}${p.known.some(k=>k.kind==='observed'&&k.text?.endsWith('에게 다가가 낮은 목소리로 무언가를 권합니다.'))?'<p>옛 목격 기록의 “낮은 목소리로 무언가를 권합니다”는 마피아 전용 행동인 끌어들이기 시도를 뜻합니다.</p>':''}<div class="facts">${p.known.map((k,i)=>[k,i]).reverse().map(([k,i])=>`<article><small>기록 ${i+1} · ${E(k.time)} · ${E(k.source)}${k.via?.length>1?' · 전달 순서 '+E(k.via.join(' → ')):''} · ${k.kind==='claim'?'전해 들은 주장':'확인한 기록'}${k.time===`${v.day}일째 ${v.turn===2?'밤':'낮'}`?' · 새 기록':''}</small><p>${this.richText(k.text)}</p>${this.clueTip(k)?`<small>${E(this.clueTip(k))}</small>`:''}${p.hp>0&&!(v.turn===2&&p.team==='town')?`<button data-do="share" data-id="${E(k.id)}">기록 ${i+1} 대화로 전하기</button>`:''}</article>`).join('')}</div>`;if(this.tab==='press')return this.pressShelf(v);if(this.tab==='bag')return `<h3>소지품</h3><p>소지금 <b>${p.money??0}</b></p>${Object.entries(p.items).filter(([id,n])=>Number(n)>0).map(([id,n])=>`<div class="item"><span>${C.weapons[id]?.name||({dynamite:'폭약',bandage:'붕대',medicine:'치료제',ammo:'탄약',camera:'사진기',notebook:'리스의 수첩',vest:'방탄복',morphine:'군용 모르핀',lockpick:'자물쇠 따개',flashlight:'손전등',shovel:'삽'})[id]||id}</span><b>${n}</b>${ITEM_DESC[id]?`<small class="item-desc">${ITEM_DESC[id]}</small>`:''}</div>`).join('')}`;
  if(this.tab==='will')return `<h3>남길 유언</h3><textarea id="will" maxlength="500" rows="8">${E(this.will??p.will)}</textarea><button data-do="save-will">유언 저장</button><p class="muted">살아 있을 때는 나에게만 보입니다.</p>`;
  if(this.tab==='rules'){
   const help=v.stage==='opening'?'':this.phaseHelp(v),cases=v.plans?.type==='file'||v.cases?.length;
@@ -559,6 +566,11 @@ function linkRepeatedSightings(text,known){
  return text;
 }
 const NoirScreen={
+ deadRoster(v){
+  const u=screenUI(v);
+  u.peopleTab='dead';
+  return screenText(u.deadCards(v),{buttons:[],terms:new Map(),checks:[],people:new Set()});
+ },
  rulebook(v){const u=screenUI(v);u.tab='rules-full';return screenText(u.right(v),{buttons:[],terms:new Map(),checks:[],people:new Set()});},
  /* v: 그 자리의 화면 정보(C.view). 돌려주는 것: text(화면 글), buttons(누를 수 있는 버튼과 버튼이 여는 창) */
  read(v){const u=screenUI(v),me=v.me,ctx={buttons:[],terms:new Map(),checks:[],people:new Set()},parts=[];const sec=(title,html)=>{const t=screenText(html,ctx);if(t)parts.push('■ '+title+'\n'+t);};
@@ -567,7 +579,6 @@ const NoirScreen={
   sec('내 인물',cut('<div class="self-card">','<nav>')+cut('<div class="time-budget">','</aside>'));
   sec('주민 명단 · 플레이어',u.herePlayers(v).map(p=>u.personCard(p,me)).join(''));
   sec('주민 명단 · NPC',u.npcCards(v));
-  u.peopleTab='dead';sec('주민 명단 · 죽음',u.deadCards(v)+u.deadPeople(v).filter(p=>p.will).map(p=>`<p>${E(p.name)}의 유언: ${u.richText(p.will)}</p>`).join(''));u.peopleTab='players';
   const infoAt=parts.length;/* 인물 정보는 사람 화면에서 이름이나 카드를 눌러 열 수 있는 사람만(아래에서 화면에 나온 이름을 모은 뒤 채운다) */
   sec('직업 구성',u.compositionDialog(v));
   if(v.chapter)sec('이전 기록',u.archiveView(v));
@@ -581,7 +592,7 @@ const NoirScreen={
   if(v.result&&v.stage!=='decision')sec('이야기의 끝',u.ending(v));
   if(v.stage==='consent'&&v.consent&&me.hp>0)sec('재판 개정 동의 창',u.consentDialog(v));
   const act=screenText(u.npcButtons(v)+u.actionPanel(v),ctx);
-  {const info=[],done=new Set();for(let more=true;more;){more=false;for(const p of v.people){if(done.has(p.id)||!ctx.people.has(p.id))continue;done.add(p.id);more=true;u.selected=p.id;const t=screenText(u.personInfo(v),ctx);if(t)info.push('■ 인물 정보 · '+p.name+'\n'+t);}}u.selected=null;parts.splice(infoAt,0,...info);}
+  {const info=[],done=new Set();for(let more=true;more;){more=false;for(const p of v.people){if(done.has(p.id)||!ctx.people.has(p.id))continue;done.add(p.id);if(p.id!==me.id&&!u.live(p)&&!p.downed)continue;more=true;u.selected=p.id;const t=screenText(u.personInfo(v),ctx);if(t)info.push('■ 인물 정보 · '+p.name+'\n'+t);}}u.selected=null;parts.splice(infoAt,0,...info);}
   /* 버튼이 여는 창: 사람이 버튼을 누르면 뜨는 창을 같은 코드로 그린다 */
   const wins=[],first=ctx.buttons.length;
   for(const b of ctx.buttons.slice(0,first)){if(b.disabled)continue;const d=b.data,S=d['data-slot'];let html='',kind=null;

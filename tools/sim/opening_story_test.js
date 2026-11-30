@@ -15,7 +15,7 @@ for (const count of [8,11]) {
     const seats = Array.from({length:count},(_,i)=>({id:'p'+i,name:'주민'+(i+1),bot:true}));
     const s = C.create(seats,random);
     const common = s.feed.filter(e=>e.to.length === count);
-    assert.deepEqual(common.map(e=>e.text),['보안관 리스가 살해됐습니다. 범인은 주민들 사이에 있습니다.','도일이 갱도 입구의 화약고를 열러 갑니다.']);
+    assert.deepEqual(common.map(e=>e.text),['보안관 리스가 살해됐습니다. 범인은 주민들 사이에 있습니다.','갱도 입구의 화약고 앞에서 리스가 피우던 모양의 담배꽁초가 나왔습니다. 도일이 그곳을 열러 갑니다.']);
     for (const p of s.players) {
       roles.add(p.role);
       const view = C.view(s,p.id);
@@ -30,6 +30,14 @@ for (const count of [8,11]) {
       if (p.role==='doctor') assert(facts.some(k=>k.source==='직접 살핀 시신'));
       const text = NS.read(view).text;
       assert(text.includes(common[0].text) && text.includes('내 단서') && text.includes('담배꽁초'));
+      assert(text.includes('갱도 입구에서 현장 수색'));
+      if(p.role==='detective'){
+        const child=facts.find(k=>k.origin?.startsWith('npc:direction:'));
+        assert(child && child.kind==='claim' && child.text.includes('얼굴은 못 봤어요'));
+        const place={chapel:'작은 교회',cart:'갱도 입구',barrel:'광부 술집',medbox:'마을 진료소'}[child.origin.split(':')[2]];
+        assert(text.includes(place+'에서 다른 목격자를 찾아볼 수 있습니다.'));
+        assert(!child.text.includes('목격자를 찾아볼'));
+      }
     }
   }
 }

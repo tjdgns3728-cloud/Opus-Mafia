@@ -127,12 +127,24 @@ const aiOn=r=>r.ai?.mode==='on';
 const PRESS_FORM='화면은 사람 참가자가 보는 화면을 글로 옮긴 것이다. 현재 단계의 안내와 선택 가능한 행동이 보인다. [ ]는 누를 수 있는 버튼이다. "누름"에는 누를 버튼을 누를 차례대로 적는다. "버튼"에는 [ ] 안의 이름을 그대로 쓰고, 그 버튼이 여는 창이 있으면 "고른 것"에 창의 목록마다 고를 항목 이름을(근거는 수첩과 같은 번호로 "기록 1"처럼), 입력 칸이 있으면 "적은 글"에 쓸 글을 적는다. 고르지 않은 목록은 사람 화면처럼 맨 위 항목으로 낸다. 누르지 않을 버튼은 적지 않는다.';
 async function askScreen(r,v,prompt,purpose,wait=18){
  const state=r.state,epoch=state.epoch,stage=state.stage,until=Date.now()+wait*1000;
- const answer=await ask(r,prompt+'\n자세한 규칙을 먼저 열려면 {"도움말":"자세한 규칙"}으로 답한다.',purpose,wait);
- if(answer?.['도움말']!=='자세한 규칙')return answer;
- const left=Math.floor((until-Date.now())/1000);
- if(r.state!==state||state.epoch!==epoch||state.stage!==stage||left<1)return null;
- const rules=globalThis.NoirScreen.rulebook(v);
- return ask(r,prompt+'\n자세한 규칙\n'+rules,purpose,left);
+ const opened=new Set();
+ let remaining=wait;
+ while(true){
+  const options=[];
+  if(!opened.has('죽음'))options.push('주민 명단의 [죽음] 탭을 열려면 {"열기":"죽음"}');
+  if(!opened.has('자세한 규칙'))options.push('자세한 규칙을 열려면 {"도움말":"자세한 규칙"}');
+  const answer=await ask(r,[prompt,...options].join('\n'),purpose,remaining);
+  const first=answer?.['누름']?.[0]?.['버튼'];
+  const tab=first==='죽음'||answer?.['열기']==='죽음'?'죽음':answer?.['도움말']==='자세한 규칙'?'자세한 규칙':null;
+  if(!tab)return answer;
+  remaining=Math.floor((until-Date.now())/1000);
+  if(opened.has(tab)||r.state!==state||state.epoch!==epoch||state.stage!==stage||remaining<1)return null;
+  opened.add(tab);
+  const screen=globalThis.NoirScreen;
+  const content=tab==='죽음'?screen.deadRoster(C.view(state,v.me.id)):screen.rulebook(v);
+  if(tab==='죽음')r.record?.({event:'ai-open-tab',id:v.me.id,day:state.day,turn:state.turn,stage,tab});
+  prompt+='\n'+tab+'\n'+content;
+ }
 }
 function screenFor(s,id){const v=C.view(s,id);return {v,scr:globalThis.NoirScreen?globalThis.NoirScreen.read(v):{text:'',buttons:[]}};}
 /* 화면에 없는 버튼·누를 수 없는 버튼·맞지 않는 고름은 사람 화면에서처럼 아무 일도 일어나지 않는다. 판 기록(ai-press)에 남긴다 */

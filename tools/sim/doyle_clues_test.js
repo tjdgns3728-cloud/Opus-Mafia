@@ -14,7 +14,7 @@ const search=(s,p,k)=>S.choices(s,p,'big').find(a=>a.sceneKey==='search:'+k);
 for(const [spot,place,npc] of [['chapel','chapel','bellringer'],['cart','warehouse','miner'],['barrel','tavern','barkeep'],['medbox','clinic','nurse']]){
  const s=game(),[p,friend,third]=s.players.filter(o=>o.team==='town');
  s.scenario.rumor.child=spot;s.scenario.rumor[spot]=true;s.scenario.bombs=s.scenario.bombs.filter(b=>b.where==='carry:'+p.id);
- p.location='home';S.askNpc(s,p,'child');const child=p.known.at(-1);assert.match(child.text,/얼굴은 못 봤다/);
+ p.location='home';S.askNpc(s,p,'child');const child=p.known.at(-1);assert.match(child.text,/얼굴은 못 봤어요/);
  p.location=place;assert(!search(s,p,spot));const n=s.scenario.continuation.npcs[npc];n.location=place;
  S.askNpc(s,p,npc);const lead=p.known.find(k=>k.spotLead?.spot===spot);assert(lead);assert(search(s,p,spot));
  friend.location=third.location=place;C.relayNote(s,friend.id,p,lead);C.relayNote(s,third.id,friend,friend.known.at(-1));C.relayNote(s,third.id,p,lead);
