@@ -24,7 +24,7 @@ const where=s=>s.scenario.bombs.map(b=>b.where);
 // 6. 설치하면 다음 날 낮이 끝날 때 터지고(2026-11-28 사용자 "가안으로"), 그 자리의 사람과 NPC가 죽는다. 불 붙이기 단추는 없다
 {const s=game(13);const m=s.players.find(p=>p.team==='mafia'),t=s.players.find(p=>p.team==='town');s.day=2;s.turn=0;m.location='warehouse';s.scenario.bombs.forEach((b,i)=>b.where=i<2?'carry:'+m.id:'hideout');m.items.dynamite=2;
  ok(S.choices(s,m,'big').some(a=>a.sceneKey==='arm')&&!S.choices(s,m,'big').some(a=>a.sceneKey==='ignite'),'설치하기는 있고 따로 불 붙이기는 없음');S.resolve(s,m,{type:'scene',sceneKey:'arm'},s.rng);ok(s.scenario.fuse?.status==='armed','설치하면 도화선이 타기 시작');
- ST.beforeAdvance(s);ok(!s.scenario.exploded,'설치한 그 때가 끝날 때는 아직 터지지 않음');C.nextTurn(s);S.nextChapter(s);ST.beforeAdvance(s);ok(!s.scenario.exploded,'그날 밤이 끝날 때도 아직 터지지 않음');C.nextTurn(s);S.nextChapter(s);
+ ST.beforeAdvance(s);ok(!s.scenario.exploded,'설치한 그 때가 끝날 때는 아직 터지지 않음');C.nextTurn(s);S.nextChapter(s);ST.beforeAdvance(s);for(const label of ['그날 밤','다음 날 낮 1','다음 날 낮 2']){ok(!s.scenario.exploded,label+' 시작 전에 갱도가 그대로');C.nextTurn(s);S.nextChapter(s);if(s.turn!==1)ST.beforeAdvance(s);}
  m.location='hall';t.location='warehouse';const doyle=s.scenario.doyle;doyle.location='warehouse';doyle.hp=10;const mn=Object.values(s.scenario.continuation.npcs).find(n=>n.id==='miner');mn.location='warehouse';mn.hp=10;
  ST.beforeAdvance(s);ok(s.scenario.exploded,'다음 날 낮이 끝날 때 터짐');ok(t.hp===0&&m.hp>0,'그때 갱도에 있던 사람은 죽고, 떠난 사람은 살아남음');ok(doyle.hp===0&&mn.hp===0,'갱도에 있던 NPC(도일, 젊은 광부)도 죽음');}
 // 6. 숨긴 폭약을 꺼낼 때(2026-11-16 사용자 결정, 2026-11-24 바뀜): 본 사람이 하나면 예전처럼 마피아 편이 아닌 NPC가 보고 고발하고 꺼낸 사람은 달아나기 판정. 볼 수 있는 시민 편이 둘 이상이면 몰래 꺼내기 판정(12, 한 명마다 +3) → 2026-11-28 사용자(초안 A): 몰래 꺼내기 판정을 빼고, 보는 사람이 있으면 NPC가 막아섬(붙잡히는 판정은 들고 달아나기의 달아나기)

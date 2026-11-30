@@ -8,7 +8,7 @@ let x=5;const rng=()=>{x=(x*16807)%2147483647;return x/2147483647;};
 const s=C.create(Array.from({length:8},(_,i)=>({id:'p'+i,name:'주민'+i,bot:i>0})),rng,settings);
 ok(s.cfg.gatheringSeconds===60,'실제 방의 처음 회관 대화 1분 (지금 '+s.cfg.gatheringSeconds+'초)');
 ok(s.cfg.planSeconds===60,'실제 방의 행동 선택 1분 (지금 '+s.cfg.planSeconds+'초)');
-/* 2026-11-23 사용자: 이야기 글은 시간을 멈추지 않고 채팅 시간으로 40, 행동 1분 */ok(s.cfg.readSeconds===40,'실제 방의 이야기·채팅 시간 40 (지금 '+s.cfg.readSeconds+')');
+ok(s.cfg.readSeconds===20,'실제 방의 이야기·채팅 시간 20 (지금 '+s.cfg.readSeconds+')');
 const ui=fs.readFileSync(path.join(dir,'20Interface.js'),'utf8'),world=fs.readFileSync(path.join(dir,'00World.js'),'utf8'),ses=fs.readFileSync(path.join(dir,'10Session.js'),'utf8');
 ok(ui.includes("gathering:'회관 대화 · 처음 1분'")&&ui.includes('처음 1분은 모두 회관에서 이야기합니다')&&ui.includes('첫 도입 뒤 회관 대화 1분'),'화면 글: 처음 회관 대화 1분');
 ok(ui.includes("plan:'행동 선택 · 공통 1분'")&&ui.includes('공통 1분 안에'),'화면 글: 행동 선택 1분');

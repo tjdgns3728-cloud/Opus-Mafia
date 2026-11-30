@@ -74,7 +74,20 @@ function quietWatch(r){const s=r.state,t=s.trial;if(!t||s.stage!=='trial')return
 function voteDone(r){const s=r.state,trial=s.trial;if(s.stage!=='vote'||!trial||s.result)return false;const voters=C.alive(s).filter(p=>!p.masked&&p.id!==trial.target);if(!voters.length||!voters.every(p=>trial.votes&&p.id in trial.votes))return false;if(s.voteClosing===trial)return true;s.voteClosing=trial;const now=r.engine?.time??0,wait=Math.max(1,(s.opened??now)+30-now)/* 2026-11-25 사용자 허락 C2: 모두 표를 내도 첫 30초는 최종 변론 */;r.after(wait,()=>{if(r.state===s&&s.stage==='vote'&&s.trial===trial)r.closePhase();});return true;}
 /* 2026-11-27 사용자 선택 "빈 단계 넘기기"·"이야기·결과 단계 모두": 이야기·채팅 시간(readSeconds)인 읽기 단계도 사람 자리가 모두 확인을 누르면 바로 넘어간다. AI 자리는 기다리지 않는다 */
 const timedRead=s=>!!s.cfg.readSeconds&&s.readingStep==='text'&&['opening','clash','result','summons','decision'].includes(s.stage);
-function checkedReady(r){const s=r.state;if(s.stage==='vote'){voteDone(r);return;}if(s.result||['settle','consent','gathering','trial','vote','hazard','mafiaTalk','verdict'].includes(s.stage)||s.ai.pending||currentConversations(s)?.lanes.length||s.readingStep&&s.readingStep!=='read'&&!timedRead(s)||r.engine.time-s.opened<2)return;if(!s.players.some(p=>!p.bot)){if(timedRead(s))return;/* 사람 자리가 없는 판(AI만)은 이야기·채팅 시간을 그대로 */r.closePhase();return;}const humans=people(r,s).filter(p=>!(p.masked&&s.turn!==2)&&(s.stage!=='react'||C.threats(s,p.id).length)&&(s.stage!=='repick'||(s.repickIds||[]).includes(p.id)));if(humans.length&&humans.every(p=>s.ready.includes(p.id)))r.closePhase();}
+function daytimeChoicesComplete(r){
+ const s=r.state;
+ const seats=[...people(r,s),...s.players.filter(p=>p.bot&&!p.handedTo)];
+ if(s.stage==='move')return seats.filter(p=>p.hp>0&&!p.masked&&!p.downed)
+  .every(p=>Object.hasOwn(s.moveChoice||{},p.id)||s.ready.includes(p.id));
+ return seats.filter(p=>p.bot?C.canAct(s,p):p.hp>0&&!p.masked&&!p.downed)
+  .every(p=>p.bot?!!s.plans[p.id]:s.ready.includes(p.id));
+}
+function checkedReady(r){const s=r.state;
+ if(!s.result&&s.turn!==2&&['move','plan'].includes(s.stage)){
+  if(daytimeChoicesComplete(r))r.closePhase();
+  return;
+ }
+ if(s.stage==='vote'){voteDone(r);return;}if(s.result||['settle','consent','gathering','trial','vote','hazard','mafiaTalk','verdict'].includes(s.stage)||s.ai.pending||currentConversations(s)?.lanes.length||s.readingStep&&s.readingStep!=='read'&&!timedRead(s)||r.engine.time-s.opened<2)return;if(!s.players.some(p=>!p.bot)){if(timedRead(s))return;/* 사람 자리가 없는 판(AI만)은 이야기·채팅 시간을 그대로 */r.closePhase();return;}const humans=people(r,s).filter(p=>!(p.masked&&s.turn!==2)&&(s.stage!=='react'||C.threats(s,p.id).length)&&(s.stage!=='repick'||(s.repickIds||[]).includes(p.id)));if(humans.length&&humans.every(p=>s.ready.includes(p.id)))r.closePhase();}
 // 컴퓨터 자리가 한 말에서 '어디로 가겠다'를 찾아 기억해 두고, 다음 이동 때 그곳으로 간다.
 const PLACE_WORDS=[['마을 회관','hall'],['회관','hall'],['갱도','warehouse'],['화약고','warehouse'],['광부 술집','tavern'],['술집','tavern'],['진료소','clinic'],['교회','chapel'],['종탑','chapel'],['주택가','home'],['골목','home']];
 function intentFrom(text){const t=String(text);for(const [w,place] of PLACE_WORDS){const i=t.indexOf(w);if(i>=0&&/(가겠|갈게|가 보|가볼|남겠|남아|확인하|살펴|보겠|들르|다녀오|지키)/.test(t.slice(i,i+24)))return place;}return null;}
@@ -210,12 +223,12 @@ function morningMove(r,p){const s=r.state;if(s.turn===2||p.nightMoveEpoch===s.ep
 function movePhase(r){if(end(r))return;const s=r.state;if(s.turn===2){small(r);return;}s.moveChoice={};s.moveLocked=false;const epoch=s.epoch;
  phase(r,'move',s.cfg.moveWaitSeconds??30,()=>{if(r.state!==s)return;C.applyMoves(s,()=>r.random());refresh(r);small(r);});
  r.after(s.cfg.moveSeconds??15,()=>{if(r.state===s&&s.epoch===epoch&&s.stage==='move'){s.moveLocked=true;for(const p of people(r,s))if(!s.ready.includes(p.id))s.ready.push(p.id);refresh(r);checkedReady(r);}});
- for(const p of C.alive(s).filter(p=>p.bot&&!p.masked&&!p.downed)){if(aiOn(r))aiMove(r,p.id);else{const d=botDest(r,p);if(d)C.chooseMove(s,p.id,{type:'move',place:d});}}
- refresh(r);}
+ for(const p of C.alive(s).filter(p=>p.bot&&!p.masked&&!p.downed)){if(aiOn(r))aiMove(r,p.id);else{const d=botDest(r,p);C.chooseMove(s,p.id,d?{type:'move',place:d}:{type:'stay'});}}
+ refresh(r);checkedReady(r);}
 async function aiMove(r,id){const s=r.state,epoch=s.epoch,p=C.find(s,id);if(!p||p.hp<=0)return;const live=()=>r.state===s&&s.epoch===epoch&&s.stage==='move'&&p.hp>0;
  const said=p.intendPlace,{v,scr}=screenFor(s,id);
  const a=await askScreen(r,v,`${AI_BASE(p)}${said?' 너는 앞서 '+C.places[said.place].name+(said.place===p.location?'에 남겠다고':'에 가겠다고')+' 말했다.':''} ${AI_RULES} ${defeatsFor(s,p)} 지금은 이번 때에 있을 곳만 정하는 시간이다. 장소를 누르면 선택만 된다. "고른 것"에 그 장소의 확정 버튼 이름도 적는다. ${PRESS_FORM} ${screenAnswer}\n화면:\n${scr.text}`,'이동',30/* 2026-11-21 사용자: AI는 30초까지 */);
- if(!live())return;if(a&&typeof a==='object')pressAll(r,p,v,scr,a['누름'],'이동');refresh(r);checkedReady(r);}
+ if(!live())return;if(a&&typeof a==='object')pressAll(r,p,v,scr,a['누름'],'이동');if(live()&&!Object.hasOwn(s.moveChoice||{},id))C.chooseMove(s,id,{type:'stay'});refresh(r);checkedReady(r);}
 /* 2026-11-24 사용자: 할 수 없게 된 큰 행동은 쓰지 않고 20초 안에 다시 고른다(AI 자리도) */
 function repickPhase(r){if(end(r))return;const s=r.state;const ids=C.prepareRepick(s,()=>r.random());if(!ids.length){reaction(r);return;}s.repickIds=ids;phase(r,'repick',s.cfg.repickSeconds??20,()=>{s.repickIds=null;reaction(r);});for(const id of ids){const p=C.find(s,id);if(!p?.bot)continue;if(aiOn(r))aiRepick(r,id);else botPlan(r,id);}refresh(r);}
 async function aiRepick(r,id){const s=r.state,epoch=s.epoch,p=C.find(s,id);if(!p||p.hp<=0)return;const live=()=>r.state===s&&s.epoch===epoch&&s.stage==='repick'&&p.hp>0;const {v,scr}=screenFor(s,id);

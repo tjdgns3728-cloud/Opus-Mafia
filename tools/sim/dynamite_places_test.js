@@ -30,7 +30,7 @@ const armOpt = (s, m) => S.choices(s, m, 'big').find(a => a.sceneKey === 'arm');
   const key = t.storyKnown.find(k => k.startsWith('fuse:hall:'));
   const clue = (t.known || []).map(k => String(k.text)).find(x => /타들어 가는 도화선/.test(x)) || '';
   ok(!!key, '회관에서 현장 수색 → 도화선 단서(' + key + ')');
-  ok(/마을 회관 구석을 따라 타들어 가는 도화선/.test(clue) && /이번 때가 끝나면 터지고/.test(clue), '단서 글: 장소와 "이번 때가 끝나면" — ' + clue.slice(0, 80));
+  ok(/마을 회관 구석을 따라 타들어 가는 도화선/.test(clue) && /오늘 낮 2가 끝나면 터지고/.test(clue), '단서 글: 장소와 "오늘 낮 2가 끝나면" — ' + clue.slice(0, 80));
   ok(S.choices(s, t, 'big').some(a => a.sceneKey === 'disarm'), '찾은 사람은 회관에서 끊기 가능');
   S.investigate(s, u, hi);
   ok(!u.storyKnown.some(k => k.startsWith('fuse:')), '다른 곳(술집)에서 수색하면 도화선을 못 찾음');
@@ -43,10 +43,12 @@ const armOpt = (s, m) => S.choices(s, m, 'big').find(a => a.sceneKey === 'arm');
   S.resolve(s, m, {type: 'scene', sceneKey: 'arm'}, s.rng);
   ST.beforeAdvance(s); ok(s.scenario.fuse.status === 'armed', '설치한 그 때가 끝날 때는 아직 안 터짐');
   C.nextTurn(s); S.nextChapter(s); s.day = 3; s.turn = 0;
+  ST.beforeAdvance(s); ok(s.scenario.fuse.status === 'armed', '낮 1이 끝나도 도화선은 유지');
+  C.nextTurn(s); S.nextChapter(s);
   const at = town.slice(0, 3), away = town.slice(3); for (const o of at) o.location = 'hall'; for (const o of away) o.location = 'chapel'; m.location = 'tavern';
   const doyle = s.scenario.doyle; doyle.location = 'hall'; doyle.hp = 10;
   ST.beforeAdvance(s);
-  ok(s.scenario.fuse.status === 'exploded', '다음 때가 끝날 때 터짐');
+  ok(s.scenario.fuse.status === 'exploded', '다음 날 낮 2가 끝날 때 터짐');
   ok(at.every(o => o.hp === 0 && !o.downed && o.deathCause), '회관에 있던 시민 ' + at.length + '명 모두 죽음(살릴 수 없는 죽음)');
   ok(away.every(o => o.hp > 0) && m.hp > 0, '다른 곳 사람은 다치지 않음');
   ok(doyle.hp === 0, '회관에 있던 NPC(도일)도 죽음');
@@ -55,7 +57,10 @@ const armOpt = (s, m) => S.choices(s, m, 'big').find(a => a.sceneKey === 'arm');
 // 4. 갱도에 설치한 폭약은 예전처럼 갱도가 무너짐
 { const s = game(27), m = s.players.find(p => p.team === 'mafia'); s.day = 2; s.turn = 0; armed(s, m, 'warehouse');
   S.resolve(s, m, {type: 'scene', sceneKey: 'arm'}, s.rng); C.nextTurn(s); S.nextChapter(s); m.location = 'hall'; ST.beforeAdvance(s);
-  ok(!s.scenario.exploded, '낮에 설치한 갱도 폭약은 그날 밤이 끝날 때 아직 터지지 않음(2026-11-28 다음 날 낮 끝)'); C.nextTurn(s); S.nextChapter(s); m.location = 'hall'; ST.beforeAdvance(s);
+  for (const time of ['그날 밤', '다음 날 낮 1', '다음 날 낮 2']) {
+    ok(!s.scenario.exploded, time+' 시작 전에는 갱도가 그대로');
+    C.nextTurn(s); S.nextChapter(s); m.location = 'hall'; ST.beforeAdvance(s);
+  }
   ok(s.scenario.exploded === true && s.scenario.fuse.place === 'warehouse', '갱도 폭발은 예전처럼 갱도가 무너짐'); }
 // 5. 모두의 화면 규칙 글·물건 설명도 새 규칙(2026-11-27 AI 판 7V3Z 물음에 "폭약을 갱도에 설치하면"이 61번 보임)
 { const ui = require('fs').readFileSync(path.join(dir, '20Interface.js'), 'utf8');
