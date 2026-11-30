@@ -38,7 +38,7 @@ const room=(s,answer)=>{const prompts=[],records=[];return {state:s,random:rng,p
   ok(mates.length&&mates.every(q=>w.includes('\n- '+q.name)),'같은 편도 공격하기 창의 대상 목록에 있음');ok(/- 맨손으로 치기 · 피해 1~2/.test(w)&&/- 단검으로 찌르기 · 피해 3~5/.test(w),'아이템 목록에 사람 화면과 같은 무기 설명(2026-11-28: 이름은 하는 일 — 맨손으로 치기·단검으로 찌르기)');}
  // 5-2. 공격하기 창에서 아이템과 대상을 고르면 그대로 큰 행동이 잡힘
  {const s=fresh(),m=s.players.find(q=>q.team==='mafia'&&q.bot),v=s.players.find(q=>q.team==='town'&&q.bot);m.items.knife=1;const r=room(s,()=>({누름:[{버튼:'공격하기','고른 것':['맨손',v.name,'달아나지 않고 남는다']}]}));
-  await A.aiTurn(r,m.id);const pl=s.plans[m.id];ok(pl?.type==='attack'&&pl.weapon==='fist'&&pl.target===v.id&&!pl.flee,'공격하기 → 맨손 → '+v.name+'(남음)으로 큰 행동이 잡힘');}
+  await A.aiTurn(r,m.id);const pl=s.plans[m.id];ok(pl?.type==='attack'&&pl.weapon==='fist'&&pl.target===v.id&&pl.flee==='stay','공격하기 → 맨손 → '+v.name+'(남음)으로 큰 행동이 잡힘');}
  // 5-3. 화면에 없는 버튼은 아무 일도 없고, 판 기록에 남음
  {const s=fresh(),p=s.players.find(q=>q.bot&&q.team==='town');const r=room(s,()=>({누름:[{버튼:'하늘 날기'}]}));await A.aiTurn(r,p.id);
   ok(s.plans[p.id]?.type==='wait'&&r.records.some(x=>x.event==='ai-press'&&/화면에 없는 버튼/.test(x.error)),'없는 버튼: 행동 없음, 기록(ai-press)에 남음');}

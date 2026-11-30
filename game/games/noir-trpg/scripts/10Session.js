@@ -219,7 +219,10 @@ async function askScreen(r,v,prompt,purpose,wait=18){
 function screenFor(s,id){const v=C.view(s,id);return {v,scr:globalThis.NoirScreen?globalThis.NoirScreen.read(v):{text:'',buttons:[]}};}
 /* 화면에 없는 버튼·누를 수 없는 버튼·맞지 않는 고름은 사람 화면에서처럼 아무 일도 일어나지 않는다. 판 기록(ai-press)에 남긴다 */
 function aiPressFail(r,p,purpose,x,why){const s=r.state;s.ai.pressFail=(s.ai.pressFail||0)+1;if(typeof r.record==='function')r.record({event:'ai-press',day:s.day,turn:s.turn,stage:s.stage,id:p.id,name:p.name,purpose,press:x,error:String(why||'').slice(0,200)});}
-function pressAll(r,p,v,scr,list,purpose){const out=[];for(const x of (Array.isArray(list)?list:list&&typeof list==='object'?[list]:[]).slice(0,6)){if(!x||typeof x!=='object')continue;const m=globalThis.NoirScreen.press(v,scr,x),res=m.error?{ok:false,error:m.error}:ROOM.act(r,seatOf(p),m.req);out.push({x,m,res});if(!res?.ok){aiPressFail(r,p,purpose,x,res?.error);continue;}r.record?.({event:'ai-choice',day:v.day,turn:v.turn,stage:v.stage,id:p.id,seat:seatOf(p),purpose,button:x['버튼'],selection:x['고른 것']||[],request:m.req.type,slot:m.req.slot,action:m.req.action?.type});if(m.req.type==='action'&&m.req.slot==='small'&&m.req.action?.type==='move')break;/* 옮기면 화면이 바뀐다 */}return out;}
+function recordChoice(r,p,v,purpose,press,req){
+ r.record?.({event:'ai-choice',day:v.day,turn:v.turn,stage:v.stage,id:p.id,seat:seatOf(p),purpose,button:press['버튼'],selection:press['고른 것']||[],request:req.type,slot:req.slot,action:req.action?.type});
+}
+function pressAll(r,p,v,scr,list,purpose){const out=[];for(const x of globalThis.NoirScreen.movementPresses(scr,list)){const m=globalThis.NoirScreen.press(v,scr,x),res=m.error?{ok:false,error:m.error}:ROOM.act(r,seatOf(p),m.req);out.push({x,m,res});if(!res?.ok){aiPressFail(r,p,purpose,x,res?.error);continue;}recordChoice(r,p,v,purpose,x,m.req);if(m.req.type==='action'&&m.req.slot==='small'&&m.req.action?.type==='move')break;/* 옮기면 화면이 바뀐다 */}return out;}
 function aiGuesses(r,p,v,list){for(const g of (Array.isArray(list)?list:[]).slice(0,8)){const m=globalThis.NoirScreen.guess(v,g);if(m.req)ROOM.act(r,seatOf(p),m.req);}}
 const screenAnswer='JSON {"누름":[{"버튼":"","고른 것":[],"적은 글":""}]}';
 /* 재판 신청은 큰 행동이지만 선택지 목록(choices)에 없어 AI에게 따로 보인다. 얼굴을 가린 사람은 이름으로 신청할 수 없으므로 뺀다 */function fileOptions(s,p){if(p.location!=='hall')return [];const out=[];for(const t of C.alive(s)){if(t.id===p.id||t.masked||t.faceCover)continue;const o={type:'file',target:t.id,label:t.name+' 재판 신청'};if(!C.validate(s,p.id,{...o,reason:'확인'},'big'))out.push(o);}return out;}
@@ -232,12 +235,11 @@ async function aiTurn(r,id,talkAfter=false){const s=r.state,epoch=s.epoch,p=C.fi
   if(nightChoice){
    const answer=await askScreen(r,v,`${AI_BASE(p)} ${AI_RULES} ${defeatsFor(s,p)} 지금은 밤에 머물지 이동할지 고르는 시간이다. ${PRESS_FORM} ${screenAnswer}\n화면:\n${scr.text}`,'밤 장소 선택',planLeft(r));
    if(!live())return;
-   const presses=answer?.['누름'];
-   const press=Array.isArray(presses)?presses[0]:presses;
+   const [press]=globalThis.NoirScreen.movementPresses(scr,answer?.['누름']);
    const decoded=press&&globalThis.NoirScreen.press(v,scr,press);
    if(decoded?.req?.type==='night-stay'||decoded?.req?.action?.type==='move'){
     const result=ROOM.act(r,seatOf(p),decoded.req);
-    if(result.ok)continue;
+    if(result.ok){recordChoice(r,p,v,'밤 장소 선택',press,decoded.req);continue;}
     aiPressFail(r,p,'밤 장소 선택',press,result.error);
    }else if(press)aiPressFail(r,p,'밤 장소 선택',press,decoded?.error||'밤 장소 선택이 아닙니다.');
    break;

@@ -779,6 +779,28 @@ function linkRepeatedSightings(text,known){
  return text;
 }
 const NoirScreen={
+ // A player can click the map and its confirmation in two consecutive steps.
+ movementPresses(screen, input) {
+  const steps=(Array.isArray(input)?input:input&&typeof input==='object'?[input]:[]).slice(0,6);
+  const result=[];
+  for(let i=0;i<steps.length;i++){
+   const step=steps[i];
+   if(!step||typeof step!=='object')continue;
+   const button=screen.buttons.find(b=>!b.disabled&&b.name===screenNorm(step['버튼']));
+   const next=steps[i+1];
+   if(next&&button&&(button.do==='move-choice'||button.do==='move-home')){
+    const confirm=moveConfirmation(button.do==='move-home'?'home':button.data['data-place']);
+    if(screenNorm(next['버튼'])===confirm){
+     const picks=step['고른 것'];
+     result.push({...step,'고른 것':[...(Array.isArray(picks)?picks:picks?[picks]:[]),confirm]});
+     i++;
+     continue;
+    }
+   }
+   result.push(step);
+  }
+  return result;
+ },
  statusOf(v,name){
    const u=screenUI(v),p=u.herePlayers(v).find(p=>u.shownName(p,v.me)===name),n=u.localNpcs(v).find(n=>n.name===name);
    const html=name==='나'?u.playerStatus(v.people.find(p=>p.id===v.me.id)||v.me,v.me):p?u.playerStatus(p,v.me):n?u.npcStatus(n):'';

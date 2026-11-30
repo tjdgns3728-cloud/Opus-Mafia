@@ -33,6 +33,21 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
  assert.ok(submit([]).error);
  assert.ok(submit(['갱도로 이동']).error);
  assert.equal(submit(['진료소로 이동']).req.action.place,'clinic');
+ // ZFPS, second day. The player chose a house and pressed its confirmation separately.
+ const combine=steps=>globalThis.NoirScreen.movementPresses(screen,steps);
+ const tap=(label,picks=[])=>({'버튼':label,'고른 것':picks});
+ const housing=screen.buttons.find(b=>b.do==='move-home'&&!b.disabled);
+ const otherHouse=housing.win.options.find(x=>x.value!==me.id);
+ const selected=tap(housing.name,[otherHouse.name]),confirmed=tap('방문 확정');
+ const pair=combine([selected,confirmed]);
+ assert.equal(pair.length,1);
+ assert.equal(globalThis.NoirScreen.press(perspective,screen,pair[0]).req.action.house,otherHouse.value);
+ assert.ok(globalThis.NoirScreen.press(perspective,screen,combine([selected])[0]).error);
+ assert.ok(globalThis.NoirScreen.press(perspective,screen,combine([tap(housing.name),confirmed])[0]).error);
+ assert.equal(combine([selected,tap('진료소로 이동')]).length,2);
+ assert.equal(combine([selected,tap('다른 행동'),confirmed]).length,3);
+ const publicMove=combine([tap('마을 진료소'),tap('진료소로 이동')]);
+ assert.equal(globalThis.NoirScreen.press(perspective,screen,publicMove[0]).req.action.place,'clinic');
  for(const region of screen.buttons.filter(b=>b.do==='move-choice'&&!b.disabled)){
    const block=screen.text.split('■ 창 · ['+region.name+']')[1].split('■ 창 · ')[0].trimEnd();
    const displayed=block.split('\n').at(-1).trim();
