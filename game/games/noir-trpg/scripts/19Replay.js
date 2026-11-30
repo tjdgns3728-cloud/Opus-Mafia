@@ -110,7 +110,7 @@
       const chapters = this.match.chapters || [];
       const active = chapters.filter(c => c.index <= this.index).at(-1);
       const jump = chapters.length ? `<select id="replay-day" aria-label="날짜와 낮밤 고르기">${chapters.map(c => `<option value="${Number(c.index)}" ${c === active ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select>` : '';
-      return `<header class="replay-bar"><b>${esc(this.match.room)} · ${esc(view.me.name)} 시점</b>
+      return `<header class="replay-bar"><b>${esc(this.match.room)} · ${esc(view.me.faceCover&&view.me.alias?'얼굴을 가린 사람 '+view.me.alias:view.me.name)} 시점</b>
         <nav aria-label="장면 재생"><button data-do="replay-prev" ${this.index <= 0 ? 'disabled' : ''}>이전 장면</button>
         <button data-do="replay-play">${this.playing ? '일시정지' : '재생'}</button>
         <button data-do="replay-next" ${this.index >= this.match.count-1 ? 'disabled' : ''}>다음 장면</button></nav>

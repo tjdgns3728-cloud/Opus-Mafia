@@ -48,5 +48,8 @@ const setDowned=(s,host)=>{host.location='home';host.houseId=null;host.hp=0;host
  ok(theirs.length===0||theirs.every(e=>!/당신이 /.test(e.text)),'곁의 사람 줄은 그대로(본인 줄을 받지 않음)');}
 // 7. 도움을 청한 뒤 쓰러진 사람 안내
 {const s=fresh(),host=s.players.find(p=>p.team==='town');setDowned(s,host);const mk=v=>{const u=Object.create(UI.prototype);Object.assign(u,{now:{view:v,room:'',round:0},sound:{enabled:false},selected:null,tab:'self',draft:'',chatMode:'say',overlay:null,feedTab:'story',peopleTab:'players',typing:new Map(),stayEpoch:v.epoch});return u.play(v);};
- const before=mk(C.view(s,host.id));ok(/한 번 도움을 청할 수 있습니다\./.test(before),'청하기 전: "한 번 도움을 청할 수 있습니다."');
+ const mark=s.feed.length;
+ ok(V.spoken(room(s),host.id,'누구 있나요?')==='쓰러져 있어 말할 수 없습니다.'&&!heard(s,mark,host.id),'구조 전에는 일반 채팅 거절');
+ const before=mk(C.view(s,host.id));
+ ok(/<div class="composer" hidden>/.test(before)&&/data-do="send" disabled/.test(before),'쓰러진 사람 화면은 채팅 입력을 닫고 전송을 막음');ok(/한 번 도움을 청할 수 있습니다\./.test(before),'청하기 전: "한 번 도움을 청할 수 있습니다."');
  ok(!C.callHelp(s,host.id),'도움 청하기');const after=mk(C.view(s,host.id));ok(/도움을 청했습니다\. 누군가 찾아와 주기를 기다립니다\./.test(after)&&!/한 번 도움을 청할 수 있습니다\./.test(after),'청한 뒤: "도움을 청했습니다. 누군가 찾아와 주기를 기다립니다."');}

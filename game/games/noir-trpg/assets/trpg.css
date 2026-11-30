@@ -235,9 +235,9 @@ button.term-npc:focus-visible,button.term-item:focus-visible,button.term-clue:fo
 @media(max-width:800px){.story-split{grid-template-columns:1fr;grid-template-rows:minmax(0,3fr) minmax(0,2fr)}}
 /* 2026-11-24 사용자: 갱도가 무너지면 지금 그림을 어둡게 하고 입구 막힘 표시 */
 .scene-image.mine-blocked{position:relative}
-.scene-image.mine-blocked::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#000b,#000d);z-index:1}
-.scene-image.mine-blocked::after{content:"입구 막힘";position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);padding:6px 16px;border:2px solid #b98a4e;color:#f0d6a6;background:#1b120ccc;font-weight:700;letter-spacing:.25em;font-size:20px;z-index:2}
-.scene-image.mine-blocked .scene-caption{z-index:3}
+.scene-image.mine-blocked::before,.destination-photo.mine-blocked::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#000b,#000d);z-index:1}
+.scene-image.mine-blocked::after,.destination-photo.mine-blocked::after{content:"입구 막힘";position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);padding:6px 16px;border:2px solid #b98a4e;color:#f0d6a6;background:#1b120ccc;font-weight:700;letter-spacing:.25em;font-size:20px;z-index:2}
+.scene-image.mine-blocked .scene-caption,.destination-photo.mine-blocked figcaption{z-index:3}
 /* 2026-11-24 다시 설계 1단계: 지금 상태 한 줄(장소 이름 아래 한 줄을 다 씀) */
 .location-bar{flex-wrap:wrap}
 .location-bar .move-note .sep{display:none}.move-note{display:block;margin-top:2px;font-size:11px;line-height:1.4;font-weight:400;color:#bdb19a;white-space:normal}/* 2026-11-28 이동 창 장소 설명 */
@@ -346,7 +346,10 @@ nav button{min-height:40px;font-size:12px}
 }
 .destination-panel h2,.destination-footer p{margin:0;font-size:inherit}
 .destination-photo{position:relative;flex:1 0 84px;min-height:0;overflow:hidden;margin:0;border:1px solid #58564f;background:#191919}
-.destination-photo img{position:absolute;width:100%;height:100%;object-fit:contain;object-position:center}
+.composer[hidden]{display:none}
+.scene-image.place-scene{margin:0;background:#191919;filter:none}
+.place-scene.night>img,.destination-photo.night>img{filter:grayscale(.95) brightness(.55)}
+.place-scene>img,.destination-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
 .destination-photo figcaption{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#080808d9);padding:16px 10px 6px;font-size:15px;font-weight:700;color:#fff}
 .destination-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;flex:none}
 .destination-list>div{position:relative;min-width:0}

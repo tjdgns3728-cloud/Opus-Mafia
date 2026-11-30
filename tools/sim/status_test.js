@@ -7,7 +7,7 @@ const seats=Array.from({length:8},(_,i)=>({id:'p'+i,name:['가람','나래','다
 const s=C.create(seats,rng);S.start(s);S.afterGathering?.(s);s.day=2;s.turn=0;s.stage='plan';
 const town=s.players.filter(p=>p.team==='town'),[W,T,U]=town;for(const p of s.players){p.location='hall';p.used={big:false,small:false};}W.role='sheriff';W.stats.observe=10;
 const pv=(v,id)=>v.people.find(p=>p.id===id);
-T.bleeding=true;T.tired=true;T.hp=4;ok(!pv(C.view(s,W.id),T.id).bleeding&&pv(C.view(s,W.id),T.id).maxHp===10,'처음에는 남의 출혈·피곤함이 보이지 않음');
+T.bleeding=true;T.tired=true;T.hp=4;ok(!pv(C.view(s,W.id),T.id).bleeding&&pv(C.view(s,W.id),T.id).maxHp===undefined,'처음에는 남의 출혈·피곤함이 보이지 않음');
 ok(pv(C.view(s,T.id),T.id).bleeding&&pv(C.view(s,T.id),T.id).maxHp===5,'내 상태는 보임');
 let tries=0;while(!W.statusSeen?.[T.id]&&tries<30){W.used.small=false;C.smallAct(s,W.id,{type:'investigate',target:T.id},rng);tries++;}
 ok(!!W.statusSeen?.[T.id],'조사 성공('+tries+'번째)');ok(pv(C.view(s,W.id),T.id).bleeding&&pv(C.view(s,W.id),T.id).maxHp===5,'조사 뒤 출혈·피곤함이 보임');
@@ -16,7 +16,7 @@ T.location='hall';T.bleeding=true;const H=U;H.items.bandage=2;H.location='hall';
 ok(!T.bleeding&&!pv(C.view(s,W.id),T.id).bleeding,'눈앞에서 지혈하는 것을 보면 출혈이 사라짐');
 // 숨는 모습을 봄 → 숨음, 드러나는 모습을 봄 → 숨음 사라짐
 s.epoch++;for(const p of s.players)p.used={big:false,small:false};W.stats.observe=10;T.location=W.location="warehouse";T.stats.agility=9;let ht=0;while(!(T.hidden&&T.spotted?.includes(W.id))&&ht<30){T.used.small=false;T.hidden=false;C.smallAct(s,T.id,{type:'hide'},rng);ht++;}
-console.log("   debug hidden",T.hidden,"spotted",JSON.stringify(T.spotted),"seen",JSON.stringify(W.statusSeen?.[T.id]),"tries",ht);ok(pv(C.view(s,W.id),T.id).hiddenKnown,"숨는 모습을 본 사람에게 숨음");T.hidden=false;ok(!pv(C.view(s,W.id),T.id).hiddenKnown,'드러난 모습을 보면 "숨음" 사라짐');
+console.log("   debug hidden",T.hidden,"spotted",JSON.stringify(T.spotted),"seen",JSON.stringify(W.statusSeen?.[T.id]),"tries",ht);ok(!pv(C.view(s,W.id),T.id).hiddenKnown,"몸을 숨기는 것을 본 것만으로는 명단에 상태가 표시되지 않음");T.hidden=false;ok(!pv(C.view(s,W.id),T.id).hiddenKnown,'드러난 모습을 보면 "숨음" 사라짐');
 // 변장: 선택지와 선택 창 이름
 const [M]=s.players.filter(p=>p.team==='mafia');const A=town.find(p=>p!==W&&p!==T&&p!==U);A.location="chapel";M.location="hall";W.location="hall";M.used.small=false;M.disguiseDay=0;C.smallAct(s,M.id,{type:'disguise',target:A.id},rng);W.stats.observe=0;
 const lbl=C.choices(s,W.id,'big').find(a=>a.type==='attack'&&a.target===M.id)?.label||'';ok(lbl.startsWith(A.name),'선택지에 변장 이름: '+lbl);ok(C.view(s,W.id).aliases[M.id]===A.name,'선택 창용 이름도 변장 이름');
@@ -33,3 +33,55 @@ const lbl=C.choices(s,W.id,'big').find(a=>a.type==='attack'&&a.target===M.id)?.l
  let m=0;V.statusSeen={};while(!V.statusSeen?.[R.id]&&m<20){V.used.small=false;C.smallAct(s2,V.id,{type:'investigate',target:R.id},rng);m++;}
  ok(V.known.some(k=>/공격당한 상처/.test(k.text)&&k.about===R.id),'공격당한 사람에게 "공격당한 상처"');
  Q.hidden=true;Q.spotted=[];ok(!C.choices(s2,V.id,'small').some(a=>a.type==='investigate'&&a.target===Q.id),'숨은 사람은 조사할 수 없음');}
+
+// A daytime action, including its observation grant, lasts exactly one named turn.
+{
+ const assert=require('node:assert/strict'),fs=require('node:fs');
+ let UI;const engine={Component:class{},define(n,k){if(n==='TRPGUI')UI=k;}};
+ for(const name of ['03Visuals','20Interface'])new Function('WebEngine',fs.readFileSync(path.join(dir,name+'.js'),'utf8'))(engine);
+ const state=C.create(seats,rng);S.start(state,rng);
+ for(const p of state.players){p.location='hall';p.hidden=false;p.used={big:false,small:false};}
+ Object.assign(state,{day:1,turn:0,stage:'plan'});
+ const [target,actor,observer]=state.players;target.hp=3;target.bleeding=true;
+ const look=(viewer,id)=>C.view(state,viewer.id).people.find(p=>p.id===id);
+ const grant=(viewer,id,success)=>{
+   viewer.used.small=false;viewer.stats.observe=success?15:0;target.stats.agility=success?0:15;
+   assert.equal(C.smallAct(state,viewer.id,{type:'investigate',target:id},()=>.5),null);
+ };
+ const ui=Object.create(UI.prototype);
+ const card=(viewer,id)=>{
+   const v=C.view(state,viewer.id);ui.now={view:v};
+   return ui.personCard([...v.people,...v.strangers].find(p=>p.id===id),v.me);
+ };
+ grant(actor,target.id,false);
+ assert.equal(look(actor,target.id).hp,undefined);
+ for(const turn of [0,1,2]){
+   assert.equal(state.turn,turn);
+   grant(actor,target.id,true);
+   assert.match(card(actor,target.id),/aria-valuenow="3"/);
+   assert.match(card(actor,target.id),/출혈/);
+   assert.doesNotMatch(card(observer,target.id),/role="meter"|출혈|깊은 상처|가벼운 상처/);
+   assert.equal(look(observer,target.id).condition,undefined);
+   assert.equal(C.view(state,actor.id).me.turnVitals,undefined);
+   target.bleeding=false;C.nextTurn(state);
+   assert.equal(look(actor,target.id).hp,undefined);
+   assert.equal(look(actor,target.id).observed,undefined);
+   assert.doesNotMatch(card(actor,target.id),/role="meter"|출혈/);
+   target.hp=3;target.bleeding=true;
+   if(state.turn===2)actor.team='mafia';
+ }
+ const mask=target;mask.faceCover=true;state.aliases={[target.id]:1};actor.team=observer.team='town';target.team='mafia';
+ target.hidden=false;target.location=actor.location=observer.location='hall';
+ const selfView=C.view(state,target.id);
+ assert.equal(ui.shownName(selfView.me,selfView.me),'얼굴을 가린 사람 1');
+ assert.doesNotMatch(ui.statusChips(look(target,target.id),selfView.me),/변장|얼굴을 가린/);
+ grant(actor,'v1',true);
+ assert.match(card(actor,'v1'),/얼굴을 가린 사람 1/);
+ assert.match(card(actor,'v1'),/aria-valuenow="3"/);
+ assert.equal(look(actor,target.id).hp,undefined);
+ assert.doesNotMatch(card(observer,'v1'),/role="meter"/);
+ observer.location='chapel';assert.equal(C.view(state,observer.id).strangers.length,0);
+ target.hidden=true;target.spotted=[];
+ assert.equal(C.view(state,actor.id).strangers.length,0);
+ console.log('낮 1·낮 2·밤 1 각각 관찰 성공자만 체력과 상태 표시, 턴 경계에서 해제. 가린 얼굴의 번호로만 조사 결과 표시.');
+}

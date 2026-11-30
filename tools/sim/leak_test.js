@@ -27,20 +27,20 @@ const bare=r=>r.secret&&!('stat' in r)&&!('total' in r)&&!('roll' in r)&&!('roll
 
 // 3. 남의 체력: 보기만 해서는 안 바뀌고, 조사에 성공하거나 맞는 것을 보면 바뀐다. 마피아끼리는 늘 안다
 {const s=fresh();const [a,b]=s.players.filter(p=>p.team==='town');b.hp=4;
- ok(look(s,a,b).condition==='활동 가능'&&look(s,a,b).hp===undefined,'같은 곳에서 보이기만 해서는 상태가 그대로, 체력 숫자는 없음 (보이는 값 '+look(s,a,b).condition+')');
+ ok(look(s,a,b).condition===undefined&&look(s,a,b).hp===undefined,'같은 곳에서 보이기만 해서는 상태가 그대로, 체력 숫자는 없음 (보이는 값 '+look(s,a,b).condition+')');
  C.smallAct(s,a.id,{type:'investigate',target:b.id},hi);/* 조사는 작은 행동 */
  ok(look(s,a,b).condition==='가벼운 상처','조사에 성공하면 그때의 상태로 갱신 (보이는 값 '+look(s,a,b).condition+')');
- b.hp=2;ok(look(s,a,b).condition==='가벼운 상처','조사 뒤에 바뀐 상태는 다시 조사하기 전까지 모름');}
+ b.hp=2;ok(look(s,a,b).condition==='깊은 상처','조사한 턴에 같은 곳에서 본 변화가 보임');}
 {/* 확인하려는 것은 "맞는 것을 본 사람이 체력을 아는가"라서, 공격이 실제로 들어간 판을 찾는다(직업·능력치 배정에 따라 막힐 수 있음) */let s,t,w,m,far;for(let i=0;i<30;i++){s=fresh();const town=s.players.filter(p=>p.team==='town');[t,w]=town;m=s.players.find(p=>p.role==='mafioso');
  far=town.find(p=>p.id!==t.id&&p.id!==w.id);far.location='warehouse';/* 공격 전에 다른 곳에 가 있던 사람 */
  s.plans={[m.id]:{type:'attack',target:t.id,weapon:'fist'}};C.resolveBig(s,hi);if(t.hp<10)break;}
  ok(t.hp<10,'공격이 들어감 (체력 '+t.hp+')');
- ok(look(s,m,t).condition===cond(t),'공격한 사람은 맞은 사람의 상태를 앎');
+ ok(look(s,m,t).condition===undefined,'공격했어도 조사하지 않은 상대의 상태는 숨김');
  const seen=C.view(s,w.id).feed.some(e=>/공격/.test(String(e.text)));
- ok(!seen||look(s,w,t).condition===cond(t),'공격을 본 사람은 맞은 사람의 상태를 앎'+(seen?'':' (이번에는 목격 못 함)'));
- ok(look(s,far,t).condition==='활동 가능','공격 때 다른 곳에 있던 사람은 모름 (보이는 값 '+look(s,far,t).condition+')');}
+ ok(!seen||look(s,w,t).condition===undefined,'공격을 목격해도 상대의 인물 상태는 숨김'+(seen?'':' (이번에는 목격 못 함)'));
+ ok(look(s,far,t).condition===undefined,'공격 때 다른 곳에 있던 사람은 모름 (보이는 값 '+look(s,far,t).condition+')');}
 {const s=fresh();const gf=s.players.find(p=>p.role==='godfather'),mf=s.players.find(p=>p.role==='mafioso');mf.location='warehouse';mf.hp=5;
- ok(look(s,gf,mf).condition==='가벼운 상처','마피아끼리는 떨어져 있어도 상태를 앎');}
+ ok(look(s,gf,mf).condition===undefined&&look(s,gf,mf).hp===undefined,'같은 마피아도 조사 전에는 상태를 모름');}
 
 // 3-2. "해먼드·도일이 넘어가면 마피아 한 명으로 센다"는 시민에게 알리지 않는다(2026-11-16 사용자 결정 "시민에게는 숨김")
 {const fs=require('fs');const flow=fs.readFileSync(path.join(dir,'08StoryFlow.js'),'utf8').split('\n');const groups={};let cur=null;

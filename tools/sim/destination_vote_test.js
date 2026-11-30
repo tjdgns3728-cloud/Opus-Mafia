@@ -19,6 +19,7 @@ me.location='hall';
 const sent=[];
 const ui=Object.create(UI.prototype);
 ui.now={status:'play',room:'TEST',view:C.view(s,me.id)};
+ui.sound={enabled:false};
 ui.render=()=>{};
 ui.engine={room:{act:req=>{sent.push(req);return game.act(room,me.id,req);}}};
 const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:action,...fields}})}});
@@ -87,12 +88,25 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
  for(const [key,place] of Object.entries(C.places).filter(([,p])=>!p.secret)){
    await click(key==='home'?'move-home':'move-choice',{place:key==='hall'?'':key});
    assert.equal(photo(samePlace),photoPath(key));
+   const arrival={...samePlace,me:{...samePlace.me,location:key},locationName:place.name};
+   assert.ok(ui.play(arrival).includes('<figure class="scene-image place-scene"><img src="'+photo(samePlace)+'"'));
+   assert.ok(ui.play(arrival).includes('<figcaption class="scene-caption">'+place.name+'</figcaption>'));
    const file=fs.readFileSync(path.resolve(dir,'../assets/destinations',key+'.webp'));
    assert.equal(file.toString('ascii',8,12),'WEBP');
    assert.ok(info(samePlace).includes(place.name),key);
    assert.match(info(samePlace),/<p>[^<]+<\/p>/);
  }
  await click('move-choice',{place:'office'});
+ const nightMine={...samePlace,turn:2,mineBlocked:true,me:{...me,location:'warehouse'}};
+ for(const preview of [false,true]){
+   const mine=ui.placePhoto(nightMine,'warehouse','갱도 입구',preview);
+   assert.match(mine,/night mine-blocked/);
+   assert.ok(mine.includes(photoPath('warehouse')));
+   const hideout=ui.placePhoto(nightMine,'hideout','본거지',preview);
+   assert.match(hideout,/hideout\.png/);
+   assert.doesNotMatch(hideout,/mine-blocked/);
+ }
+ console.log('이동 선택과 도착 화면의 장소 사진 일치, 밤·갱도 폐쇄·본거지 표시 확인');
  const sheriff={...doctor,me:{...doctor.me,role:'sheriff'}};
  assert.match(info(sheriff),/서랍/);assert.doesNotMatch(info(doctor),/서랍/);
  assert.match(globalThis.NoirScreen.read(sheriff).text,/책상 서랍을 조사/);
