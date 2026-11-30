@@ -440,9 +440,10 @@ nav button{min-height:40px;font-size:12px}
 #noir .center>.actions{grid-area:8/1}
 .house-interior{position:absolute;inset:0 auto 0 50%;transform:translateX(-50%);height:100%;max-width:100%;aspect-ratio:1;
  background:url('/project/assets/places.png') 100% 100% / 300% 200% no-repeat}
-.place-scene>img,.destination-photo>img{filter:saturate(1.6) brightness(1.27)}
-.place-scene.night>img,.destination-photo.night>img{filter:saturate(1.35) brightness(1.10)}
-.place-scene.night>.house-interior,.destination-photo.night>.house-interior{filter:brightness(.87)}
+.place-scene>img,.destination-photo>img{filter:saturate(1.52) brightness(1.27)}
+.place-scene.night>img,.destination-photo.night>img{filter:saturate(1.2825) brightness(1.10)}
+.place-scene>.house-interior,.destination-photo>.house-interior{filter:saturate(.95)}
+.place-scene.night>.house-interior,.destination-photo.night>.house-interior{filter:saturate(.95) brightness(.87)}
 @media(max-width:800px){
  #noir.replay-mode .replay-bar{height:112px;min-height:112px;flex-basis:112px;display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:repeat(3,30px);align-content:center;justify-content:start;gap:3px 7px;padding:3px 8px}
  .replay-bar>nav{grid-column:1 / 3;grid-row:2}
