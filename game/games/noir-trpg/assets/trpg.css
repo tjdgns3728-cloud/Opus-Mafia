@@ -319,7 +319,7 @@ nav button{min-height:40px;font-size:12px}
 .replay-bar input{width:clamp(60px,12vw,180px)}
 .replay-bar button{min-height:32px}
 #noir.replay-mode:has(.layout){display:flex;flex-direction:column}
-#noir.replay-mode .layout{flex:1;min-height:0}
+#noir.replay-mode .layout{flex:1;min-height:0;width:100%}
 #noir.replay-mode .ending,#noir.replay-mode .overlay{top:48px}
 @media(max-width:720px){#noir.replay-mode .replay-bar{font-size:12px;gap:4px}.replay-bar button{padding:3px 7px}}
 
@@ -335,6 +335,7 @@ nav button{min-height:40px;font-size:12px}
 .center>.actions{max-height:none;margin:0;overscroll-behavior:contain}
 .center>.scene-image,.center>.verdict-scene{height:100%;min-height:0;max-height:none}
 .center>.chat-clock{overflow-x:auto;white-space:nowrap}
+.fuse-notice{position:sticky;top:0;z-index:1;margin:0;padding:5px 8px;background:#322b22;color:#ffe4ac;border-left:3px solid var(--gold);line-height:1.4}
 .vote-options,.vote-option{display:flex;align-items:center;gap:6px}
 .vote-options{flex-wrap:wrap;gap:6px 18px}
 .vote-option .vote-count{font-variant-numeric:tabular-nums;white-space:nowrap}

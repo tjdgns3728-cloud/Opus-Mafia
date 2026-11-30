@@ -16,7 +16,7 @@ const next=s=>{C.nextTurn(s);S.nextChapter(s);};
 {const s=game(31),m=s.players.find(p=>p.team==='mafia'),town=s.players.filter(p=>p.team==='town');s.day=2;s.turn=0;carry(s,m,'hall');
  ok(armOpt(s,m)?.label==='마을 회관에 폭약 설치하기 · 다음 날 낮이 끝나면 이곳 사람 모두 죽음','낮 설치 단추: '+armOpt(s,m)?.label);
  S.resolve(s,m,{type:'scene',sceneKey:'arm'},s.rng);ok(s.scenario.fuse?.armedDay===2,'설치한 날을 남김');
- ok(s.feed.some(e=>e.to.includes(m.id)&&/도화선은 다음 날 낮이 끝날 무렵 폭약에 닿습니다/.test(e.text)),'설치한 사람에게 "다음 날 낮이 끝날 무렵"');
+ ok(s.feed.some(e=>e.to.includes(m.id)&&/마을 회관 폭약 · 3일 낮 2 종료 시 폭발/.test(e.text)),'설치한 사람에게 "3일 낮 2 종료 시 폭발"');
  ST.beforeAdvance(s);ok(s.scenario.fuse.status==='armed','설치한 낮이 끝날 때 안 터짐');next(s);
  ST.beforeAdvance(s);ok(s.turn===1&&s.scenario.fuse.status==='armed','설치한 날 낮 2에는 유지');next(s);
  for(const o of town)o.location='home';m.location='hideout';ST.beforeAdvance(s);ok(s.scenario.fuse.status==='armed'&&town.every(o=>o.hp>0),'그날 밤이 끝날 때도 안 터짐(시민은 모두 집)');next(s);
@@ -34,7 +34,7 @@ const next=s=>{C.nextTurn(s);S.nextChapter(s);};
 // 3. 남의 집은 다음 시간대: 낮 1에 설치 → 낮 2가 끝날 때 터짐
 {const s=game(35),m=s.players.find(p=>p.role==='godfather')||s.players.find(p=>p.team==='mafia'),t=s.players.find(p=>p.team==='town');s.day=2;s.turn=0;carry(s,m,'home');m.houseId=t.id;m.alley=null;t.location='hall';
  ok(armOpt(s,m)?.label===t.name+'의 집에 폭약 설치하기 · 다음 때가 끝나면 집 안·집 앞 사람 모두 죽음','남의 집 단추는 그대로: '+armOpt(s,m)?.label);
- S.resolve(s,m,{type:'scene',sceneKey:'arm'},s.rng);ok(s.feed.some(e=>e.to.includes(m.id)&&/도화선은 낮 2가 끝날 무렵/.test(e.text)),'설치한 사람에게 "낮 2가 끝날 무렵"');
+ S.resolve(s,m,{type:'scene',sceneKey:'arm'},s.rng);ok(s.feed.some(e=>e.to.includes(m.id)&&/의 집 폭약 · 2일 낮 2 종료 시 폭발/.test(e.text)),'설치한 사람에게 "2일 낮 2 종료 시 폭발"');
  next(s);for(const p of s.players){p.location=p.team==='town'?'home':'hideout';p.houseId=null;}ST.beforeAdvance(s);S.resolveHazard?.(s);ok(t.hp===0,'그날 낮 2가 끝날 때 터져 집주인 죽음');}
 // 4. 열차 전에 터지지 않는 때에는 단추 없음(마지막 날 장소, 마지막 밤 남의 집)
 {const s=game(37),m=s.players.find(p=>p.team==='mafia'),t=s.players.find(p=>p.team==='town'),L=s.cfg.days||7;
@@ -47,6 +47,6 @@ const next=s=>{C.nextTurn(s);S.nextChapter(s);};
  ok(!/(?<!자기 )집(과 |·)본거지를 뺀 어느/.test(src),'"집과 본거지를 뺀 어느 장소"가 모두 "자기 집…(남의 집 안 포함)"');
  ok(!/다음 때\(낮이면 밤, 밤이면 다음 날 낮\)/.test(src),'"다음 때(낮이면 밤, 밤이면 다음 날 낮)" 옛 글 없음');
  const s=game(39),m=s.players.find(p=>p.role==='godfather')||s.players.find(p=>p.team==='mafia');s.day=2;s.turn=0;carry(s,m,'hall');ok(/장소는 다음 날 낮이 끝날 때·남의 집은 다음 때가 끝날 때 터져/.test(NS.read(C.view(s,m.id)).text),'소지품 설명(폭약을 품었을 때)에 새 규칙');S.resolve(s,m,{type:'scene',sceneKey:'arm'},s.rng);const n0=s.feed.length;next(s);next(s);next(s);
- const morning=s.feed.slice(n0).filter(e=>e.to.includes(m.id)).map(e=>String(e.text)).join('\n');ok(/도화선이 타는 중: 마을 회관, 오늘 낮이 끝날 무렵 터짐/.test(morning),'다음 날 아침 마피아 상황 글: "마을 회관, 오늘 낮이 끝날 무렵 터짐"');
+ const morning=s.feed.slice(n0).filter(e=>e.to.includes(m.id)).map(e=>String(e.text)).join('\n');ok(/마을 회관 폭약 · 3일 낮 2 종료 시 폭발/.test(morning),'다음 날 아침 마피아 상황 글: "마을 회관 · 3일 낮 2 종료 시 폭발"');
  const tx=NS.read(C.view(s,m.id)).text;
  ok(!/그때 갱도에 있으면/.test(tx),'화면에 갱도 옛 글 없음');}
