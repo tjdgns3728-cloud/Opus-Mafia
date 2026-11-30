@@ -1,11 +1,11 @@
-// AI 자리의 패배기록(2026-11-19 사용자): 진 AI 자리가 쓰고, 고치지 않고 쌓이며, 판을 시작할 때 자리마다 꼬리표별로 무작위로 받는지.
+// 지난 판 기록 저장, 전체 보관함 검색, 자리가 선택한 본문과 행동 기록을 확인한다.
 // 가짜 AI(정해진 답)와 임시 기록 파일로 본다. 사용: node defeats_test.js <저장소 경로>
 const fs=require('fs'),path=require('path'),os=require('os');const dir=path.join(path.resolve(process.argv[2]||'.'),'game','games','noir-trpg','scripts');
 const tmp=path.join(os.tmpdir(),'noir_defeats_test_'+process.pid+'.jsonl');process.env.NOIR_DEFEAT_FILE=tmp;try{fs.unlinkSync(tmp);}catch{}
 for(const f of ['00World','01Narrative','02Press','04Incidents','05Scenarios','06StoryDirector','07StoryActions','08StoryFlow','09Minds'])require(path.join(dir,f+'.js'));
 globalThis.WebEngine={room(){},Component:class{},define(){}};
 /* 2026-11-24 화면 글: AI는 사람 화면 글(NoirScreen)을 보고 버튼을 눌러 답한다 */for(const f of ['03Visuals','20Interface'])new Function('WebEngine',fs.readFileSync(path.join(dir,f+'.js'),'utf8'))(globalThis.WebEngine);
-const src=fs.readFileSync(path.join(dir,'10Session.js'),'utf8');eval(src.replace(/\}\)\(\);\s*$/,'globalThis.__d={ROOM,saveRecord,loadDefeats,saveDefeat,assignDefeats,defeatsFor,writeDefeat,writeEndDefeats,aiVotes,aiConsent,verdictScene};})();'));
+const src=fs.readFileSync(path.join(dir,'10Session.js'),'utf8');eval(src.replace(/\}\)\(\);\s*$/,'globalThis.__d={ROOM,askScreen,saveRecord,loadDefeats,saveDefeat,assignDefeats,defeatsFor,writeDefeat,writeEndDefeats,aiVotes,aiConsent,verdictScene};})();'));
 const C=globalThis.NoirTRPG,S=globalThis.NoirScenarios,D=globalThis.__d;
 const ok=(c,m)=>{console.log((c?'통과 ':'실패 ')+m);if(!c)process.exitCode=1;};
 let x=3;const rng=()=>{x=(x*16807)%2147483647;return x/2147483647;};
@@ -46,21 +46,28 @@ const wait=()=>new Promise(r=>setTimeout(r,20));
   ok(added.every(d=>d.team==='town')&&added.length===s.players.filter(p=>p.bot&&p.team==='town').length,'진 편(시민) AI 자리 모두, 이긴 편은 쓰지 않음');}
  // 3. AI를 끄면 쓰지 않는다
  {const s=fresh(),p=s.players.find(q=>q.bot);const r=room(s,()=>({situation:'x',tags:['기타']}));r.ai.mode='off';const n=D.loadDefeats().length;await D.writeDefeat(r,p,'공격');ok(D.loadDefeats().length===n,'AI를 끈 판에서는 쓰지 않음');}
- // 4. 판을 시작할 때 자리마다 자기가 쓴 기록 가운데 꼬리표별로 무작위로 넷까지(2026-11-24 사용자: "ai들은 같은 패배기록을 공유하면 안됩니다. 다른 시각을 가져야 합니다", "각각 ai 모델마다 독자성을 부여하고 자신이 가진 패배기록으로 플레이를 할 수 있게 해주세요")
- {for(const nm of ['도현','서아','시온','하준','나린','이안','수현'])for(let i=0;i<8;i++){const tag=['습격','변장','고발','표','추적','회관 대화','영입','지키기'][i];D.saveDefeat({record(){return true;}},{id:'t'+nm+i,name:nm,situation:'상황'+i,did:'',result:'',cause:'',shows:'보여 줌'+nm+i,tags:[tag]});}
-  const s=fresh(),r=room(s,()=>null);D.assignDefeats(r);const sets=Object.values(s.defeatSets);
-  ok(sets.length===7&&sets.every(l=>l.length===4&&new Set(l.map(d=>d.id)).size===4),'컴퓨터 자리 일곱마다 서로 다른 기록 넷');
-  ok(s.players.filter(q=>q.bot).every(q=>s.defeatSets[q.id].every(d=>d.name===q.name)),'자리마다 자기 이름으로 쓴 기록만 받음');
-  {const all=sets.flat().map(d=>d.id);ok(new Set(all).size===all.length,'한 판 안에서 같은 기록을 두 자리가 받지 않음');}
-  ok(new Set(sets.map(l=>l.map(d=>d.id).sort().join())).size>1,'자리마다 받은 기록이 다름(성향이 갈림)');
-  ok(!s.players.find(p=>!p.bot)||!s.defeatSets[s.players.find(p=>!p.bot).id],'사람 자리에는 주지 않음');
-  const p=s.players.find(q=>q.bot),txt=D.defeatsFor(s,p);ok(/네가 지난 판들에서 지고 직접 남긴 패배기록/.test(txt)&&/같은 점과 다른 점을 가려 읽는다/.test(txt)&&s.defeatSets[p.id].every(d=>txt.includes(d.shows)),'지시문에 그 자리가 받은 기록을 그때의 일로 넣음');
-  ok(r.rec.some(b=>b.event==='defeat-sets'),'누가 어떤 기록을 받았는지 게임 기록에 남김');
-  const v=JSON.stringify(C.view(s,s.players[0].id));ok(!v.includes('보여 줌'),'다른 사람의 화면에는 기록이 가지 않음');}
+ // Search and reading are separate choices. A second player can find the same old record.
+ {const s=fresh(),p=s.players[1],q=s.players[2];
+  for(let i=0;i<10;i++)D.saveDefeat({record(){return true;}},{id:'lookup-'+i,name:'타인',roleName:'의사',situation:'과거 진료소 '+i,did:'이전 행동',result:'별도 결과',cause:'모름',shows:'돌아봄',tags:['지키기']});
+  const number=D.loadDefeats().length;
+  const answers=[{기록검색:'과거 진료소',쪽:2},{기록열기:number},{누름:[]}];
+  const r=room(s,()=>answers.shift());D.assignDefeats(r);
+  const result=await D.askScreen(r,C.view(s,p.id),'플레이','참가자 행동',20);
+  ok(!r.prompts[0].p.includes('별도 결과')&&r.prompts[1].p.includes('2쪽'),'전체에서 검색하고 여러 쪽을 살핌. 검색 전에는 본문을 보내지 않음');
+  ok(result.누름.length===0&&r.prompts[2].p.includes('별도 결과')&&s.defeatSets[p.id][0].name==='타인','다른 자리가 쓴 기록을 열고 그 뒤에 플레이함');
+  ok(r.rec.filter(x=>x.event==='defeat-read').length===1&&r.rec.some(x=>x.event==='defeat-search'),'검색과 실제 열람을 따로 기록함');
+  ok(C.view(s,p.id).feed.some(e=>e.kind==='memory')&&!C.view(s,q.id).feed.some(e=>e.kind==='memory'),'열람 장면은 읽은 자리에서만 보임');
+  const noRead=room(s,()=>({누름:[]}));await D.askScreen(noRead,C.view(s,q.id),'플레이','참가자 행동',20);
+  ok(!s.defeatSets[q.id]&&noRead.prompts.length===1,'기록을 찾지 않고도 바로 플레이함');
+  const tabs=[{열기:'죽음'},{누름:[]}],roster=room(s,()=>tabs.shift());
+  await D.askScreen(roster,C.view(s,q.id),'플레이','참가자 행동',20);
+  ok(roster.rec.some(e=>e.event==='ai-open-tab'&&e.id===q.id)&&!roster.rec.some(e=>e.event==='defeat-read'),'사망자 명단 열람은 패배기록을 연 것으로 세지 않음');
+  const same=[{기록열기:number},{누름:[]}],other=room(s,()=>same.shift());await D.askScreen(other,C.view(s,q.id),'플레이','참가자 행동',20);
+  ok(s.defeatSets[q.id][0].id===s.defeatSets[p.id][0].id,'두 자리가 필요하면 같은 기록도 읽음');}
  // 5. 재판 동의와 표도 AI로, 답이 없으면 규칙으로
  {const s=fresh(),t=s.players[2];s.cases.push({id:'c1',day:s.day,closed:false,target:t.id,by:s.players[3].id,reason:'수상',reasons:[],evidence:[],support:[],responses:{},order:1});for(const o of C.alive(s)){o.knownCases??=[];o.knownCases.push('c1');}
   C.beginConsent(s,s.cases[0]);const p=s.players.find(q=>q.bot&&q.id!==t.id),r=room(s,purpose=>purpose==='재판 동의'?{누름:[{버튼:'동의'}]}:null);await D.aiConsent(r,s.cases[0],p,false);
-  ok(s.cases[0].responses[p.id]===true,'AI가 답한 대로 동의(규칙 판단은 반대였음)');
+  ok(s.cases[0].responses[p.id]===true&&r.rec.some(e=>e.event==='ai-choice'&&e.button==='동의'&&e.id===p.id),'동의가 접수되고 실제 누른 버튼이 해당 자리에 남음');
   const q=s.players.find(o=>o.bot&&o.id!==t.id&&o.id!==p.id),r2=room(s,()=>null);await D.aiConsent(r2,s.cases[0],q,false);ok(!(q.id in (s.cases[0].responses||{})),'AI가 답하지 못하면 응답하지 않음(2026-11-20 사용자 "네, 모두 AI로": 규칙 판단으로 채우지 않음)');
   C.beginTrial(s,s.cases[0]);s.stage='vote';const r3=room(s,purpose=>purpose==='재판 표'?{누름:[{버튼:'무죄'}]}:null);D.aiVotes(r3);await wait();await wait();
   const bots=C.alive(s).filter(o=>o.bot&&!o.masked&&o.id!==t.id);ok(bots.every(o=>s.trial.votes[o.id]==='innocent'),'표도 AI가 답한 대로');}
@@ -76,13 +83,11 @@ const wait=()=>new Promise(r=>setTimeout(r,20));
   const newRec={id:'n2',situation:'민수와 이안은 광부 막사에 있었다',did:'민수를 의심했다',result:'민수, 이안과 함께 처형됐다',cause:'추정: 민수가 거짓말을 했다',shows:'도현은 이 판에 없었다',tags:['재판'],names:['민수','이안','사람']};
   s.gameVersion='새 판';newRec.gameVersion='옛 판';
   s.defeatSets={[p.id]:[oldRec,newRec]};const txt=D.defeatsFor(s,p);
-  ok(txt.includes('현재 게임 버전: 새 판')&&txt.includes('[1] 기록된 게임 버전: 확인 못 함')&&txt.includes('[2] 기록된 게임 버전: 옛 판'),'버전이 없거나 다른 과거 경험도 원래 기록과 함께 제공');
+  ok(txt.includes('현재 게임 버전: 새 판')&&txt.includes('기록된 게임 버전: 확인 못 함')&&txt.includes('기록된 게임 버전: 옛 판'),'버전이 없거나 다른 과거 경험도 원래 기록과 함께 제공');
   ok(!/도현|서아|민수|이안/.test(txt.replace('도현은 이 판에 없었다','')),'기록 속 사람 이름이 지시문에 남지 않음');
   ok(txt.includes('사람A와 사람B가 회관에')&&txt.includes('사람B를 지켰다')&&txt.includes('사람A가 단검으로'),'처음 나온 차례로 사람A·사람B, 조사는 가·를·와로 맞춤');
   ok(txt.includes('종지기가 교회에')&&txt.includes('해먼드는 몰랐을')&&txt.includes('같은 자리의 사람들은'),'NPC 이름과 "사람" 같은 낱말은 그대로');
-  ok(txt.includes('사람C와 사람D는 광부')&&txt.includes('사람C, 사람D와 함께')&&txt.includes('도현은 이 판에 없었다'),'기록에 그 판의 이름이 있으면 그것만 바꿈(다른 기록과 겹치지 않게 사람C부터)');
-  ok(/다른 사람 이름은 사람A·사람B처럼 바꿔 두었고, 지금 판의 사람과 상관없다/.test(txt),'바꿨다는 것을 지시문에 알림');
-  {const me=s.players.find(q=>q.bot&&q.name==='도현');s.defeatSets={[me.id]:[oldRec]};ok(D.defeatsFor(s,me).includes('도현과 사람A가 회관에'),'자기 기록 속 자기 이름은 가리지 않음');}
+  ok(txt.includes('사람A와 사람B는 광부')&&txt.includes('사람A, 사람B와 함께'),'다른 기록의 이름도 그 기록 안에서 가림');
   ok(oldRec.situation.startsWith('도현과 서아가')&&newRec.result.startsWith('민수, 이안과'),'저장된 기록은 바꾸지 않음');
   const w=s.players.find(q=>q.bot&&q.team==='mafia');w.hp=0;w.deathCause='공격';const before=D.loadDefeats().length;
   await D.writeDefeat(room(s,()=>({situation:'밤에 쓰러졌다',did:'숨었다',result:'숨을 거뒀다',cause:'추정: 들켰다',shows:'혼자였다',tags:['습격']})),w,'공격');
