@@ -437,11 +437,12 @@ nav button{min-height:40px;font-size:12px}
  position:absolute;inset:0;margin:auto;width:min(100cqw,250cqh);height:min(100cqh,40cqw);
  object-fit:cover;object-position:center;overflow:hidden;filter:saturate(1.0944) brightness(1.27) var(--place-colour)
 }
-.place-scene.night>img{filter:saturate(.9234) brightness(1.10) var(--place-colour) url("/project/assets/night-shadows.svg#shadows")}
+.place-scene.night>img{filter:none}
 .place-scene>.house-interior{filter:saturate(.684) var(--place-colour)}
-.place-scene.night>.house-interior{filter:saturate(.684) brightness(.87) var(--place-colour) url("/project/assets/night-shadows.svg#shadows")}
+.place-scene.night>.house-interior{filter:none}
 .house-interior::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:100%;aspect-ratio:1;
  background:url('/project/assets/places.png') 100% 100% / 300% 200% no-repeat}
+.place-scene.night>.house-interior::before{background:url('/project/assets/night/room.webp') center / 100% 100% no-repeat}
 #noir:has(>.layout[data-spectator]){display:flex;flex-direction:column}
 #noir>.layout[data-spectator]{width:100%;flex:1;min-height:0}
 @media(min-width:801px){

@@ -97,6 +97,10 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
    const photoAt=turn=>ui.placePhoto({...arrival,turn},key,place.name);
    assert.equal(photoAt(0),photoAt(1),'두 낮에 같은 장소의 그림과 밝기가 같음');
    assert.match(photoAt(2),/class="scene-image place-scene night/);
+   assert.ok(photoAt(2).includes('/project/assets/night/'+key+'.webp'));
+   const nightFile=fs.readFileSync(path.resolve(dir,'../assets/night',key+'.webp'));
+   assert.equal(nightFile.toString('ascii',8,12),'WEBP');
+   assert.equal(nightFile.indexOf('ANIM'),-1);
    const file=fs.readFileSync(path.resolve(dir,'../assets/destinations',key+'.webp'));
    assert.equal(file.toString('ascii',8,12),'WEBP');
    assert.ok(info(samePlace).includes(place.name),key);
@@ -122,9 +126,10 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
  {
    const mine=ui.placePhoto(nightMine,'warehouse','갱도 입구');
    assert.match(mine,/night mine-blocked/);
-   assert.ok(mine.includes('/project/assets/mine-blocked.jpg'));
+   assert.ok(mine.includes('/project/assets/night/mine-blocked.webp'));
+   assert.ok(ui.placePhoto({...nightMine,turn:0},'warehouse','갱도 입구').includes('/project/assets/mine-blocked.jpg'));
    const hideout=ui.placePhoto(nightMine,'hideout','본거지');
-   assert.match(hideout,/hideout\.png/);
+   assert.ok(hideout.includes('/project/assets/night/hideout.webp'));
    assert.doesNotMatch(hideout,/mine-blocked/);
  }
  console.log('이동 선택과 도착 화면의 장소 사진 일치, 밤·갱도 폐쇄·본거지 표시 확인');

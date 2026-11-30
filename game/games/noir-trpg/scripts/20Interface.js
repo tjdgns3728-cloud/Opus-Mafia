@@ -483,6 +483,10 @@ class UI extends WebEngine.Component{
    let src='/project/assets/destinations/'+encodeURIComponent(key)+'.webp';
    if(place.secret)src='/project/assets/hideout.png';
    if(collapsed)src='/project/assets/mine-blocked.jpg';
+   if(v.turn===2){
+     const nightPlace=collapsed?'mine-blocked':place.secret?'hideout':key;
+     src='/project/assets/night/'+encodeURIComponent(nightPlace)+'.webp';
+   }
    const ownRoom=key==='home'&&house===v.me.id;
    const type='scene-image place-scene';
    const night=v.turn===2?' night':'';
