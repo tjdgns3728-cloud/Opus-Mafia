@@ -64,6 +64,22 @@ assert.equal(closed, 0);
 press('p0', {type:'action', slot:'small', stage:'plan', epoch:state.epoch, action:{type:'observe'}});
 press('p0', {type:'ready'});
 assert.equal(closed, 1);
+
+state.stage = 'repick';
+state.ready = [];
+state.plans = {};
+state.repickIds = ['p1', 'p7'];
+closed = 0;
+const chooseAgain = id => rules.act(room, id, {type:'action', slot:'big', stage:'repick', epoch:state.epoch, action:{type:'wait'}});
+assert.equal(chooseAgain('p2').ok, false);
+assert.equal(chooseAgain('p1').ok, true);
+assert.deepEqual(state.plans.p1, {type:'wait'});
+assert.equal(closed, 0);
+assert.equal(chooseAgain('p7').ok, true);
+assert.deepEqual(state.plans.p7, {type:'wait'});
+assert.equal(closed, 1);
+console.log('다시 고를 두 자리가 제출하면 둘의 새 선택을 저장하고 즉시 진행');
+
 state.turn = 2;
 C.nextTurn(state);
 assert.equal(C.view(state, 'p0').time, '2일째 낮 1');

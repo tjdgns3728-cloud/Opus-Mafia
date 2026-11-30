@@ -83,6 +83,10 @@ function daytimeChoicesComplete(r){
   .every(p=>p.bot?!!s.plans[p.id]:s.ready.includes(p.id));
 }
 function checkedReady(r){const s=r.state;
+ if(!s.result&&s.stage==='repick'){
+  if((s.repickIds||[]).every(id=>s.plans[id]||s.ready.includes(id)))r.closePhase();
+  return;
+ }
  if(!s.result&&s.turn!==2&&['move','plan'].includes(s.stage)){
   if(daytimeChoicesComplete(r))r.closePhase();
   return;
@@ -233,7 +237,7 @@ async function aiMove(r,id){const s=r.state,epoch=s.epoch,p=C.find(s,id);if(!p||
 function repickPhase(r){if(end(r))return;const s=r.state;const ids=C.prepareRepick(s,()=>r.random());if(!ids.length){reaction(r);return;}s.repickIds=ids;phase(r,'repick',s.cfg.repickSeconds??20,()=>{s.repickIds=null;reaction(r);});for(const id of ids){const p=C.find(s,id);if(!p?.bot)continue;if(aiOn(r))aiRepick(r,id);else botPlan(r,id);}refresh(r);}
 async function aiRepick(r,id){const s=r.state,epoch=s.epoch,p=C.find(s,id);if(!p||p.hp<=0)return;const live=()=>r.state===s&&s.epoch===epoch&&s.stage==='repick'&&p.hp>0;const {v,scr}=screenFor(s,id);
  const a=await askScreen(r,v,`${AI_BASE(p)} ${AI_RULES} ${defeatsFor(s,p)} 고른 큰 행동을 할 수 없게 되어 큰 행동을 쓰지 않았다(이유는 기록의 [다시 고르기] 줄). 지금 이 자리에서 큰 행동을 다시 고르는 시간이다. ${PRESS_FORM} ${screenAnswer}\n화면:\n${scr.text}`,'다시 고르기',20);
- if(!live())return;if(a&&typeof a==='object')pressAll(r,p,v,scr,a['누름'],'다시 고르기');if(!s.ready.includes(id))s.ready.push(id);refresh(r);checkedReady(r);}
+ if(!live())return;if(a&&typeof a==='object')pressAll(r,p,v,scr,a['누름'],'다시 고르기');if(live()){refresh(r);checkedReady(r);}}
 function small(r){if(end(r))return;const s=r.state;phase(r,'plan',s.cfg.planSeconds,()=>repickPhase(r));if(aiOn(r)){for(const p of C.alive(s).filter(p=>p.bot))aiTurn(r,p.id,true);}else{autoSmall(r);for(const p of C.alive(s).filter(p=>p.bot))botPlan(r,p.id);}refresh(r);}
 function reaction(r){const s=r.state;if(!C.announceClashes(s)){resolve(r);return;}reading(r,'clash',()=>{phase(r,'react',s.cfg.reactionSeconds,()=>resolve(r));for(const p of C.alive(s).filter(p=>p.bot&&C.threats(s,p.id).length)){if(aiOn(r))aiReact(r,p);else s.reactions[p.id]=p.stats.fight>p.stats.agility+C.places[p.location].cover?'block':'dodge';}/* 2026-11-24 화면 글: 사람 화면의 '보호하기'도 AI 자리에 */if(aiOn(r))for(const p of C.alive(s).filter(p=>p.bot&&!C.threats(s,p.id).length&&C.view(s,p.id).guardable?.length))aiReact(r,p);refresh(r);});}
 async function resolve(r){const s=r.state;s.publication={pending:true,from:s.serial+1,views:Object.fromEntries(s.players.map(p=>[p.id,C.view(s,p.id)]))};C.resolveBig(s,()=>r.random());writeNewDefeats(r);if(s.result){s.publication.pending=false;s.publication.views=null;reading(r,'decision',()=>end(r));return;}phase(r,'settle',0,()=>reading(r,'result',()=>turnEnd(r)));try{await gm(r);}catch(e){countedFallback(s);}finally{if(r.state===s){s.publication.pending=false;s.publication.views=null;r.closePhase();refresh(r);}}}
