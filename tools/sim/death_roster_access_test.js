@@ -95,7 +95,10 @@ async function checkStatusLookup(){
    prompts.push(prompt);return {ok:true,text:JSON.stringify(prompts.length===1?{인물상태:'나'}:{누름:[]})};
  }}};
  assert.deepEqual(await askRosterTest(room,view,NS.read(view).text,'시험',30),{누름:[]});
- assert.equal(prompts.length,2);assert.match(prompts[1],/내 상태/);
+ assert.equal(prompts.length,2);
+ const own=NS.read(view).text.split('■ 내 인물')[1].split('■')[0];
+ assert.match(own,/체력/);assert.match(own,/상태/);
+ assert(prompts[1].includes(NS.statusOf(view,'나')));
  assert(events.some(e=>e.event==='ai-open-status'&&e.available));
 }
 {

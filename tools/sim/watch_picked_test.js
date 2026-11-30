@@ -56,9 +56,9 @@ const btns=h=>[...h.matchAll(/<button([^>]*data-do="action-group"[^>]*)>([\s\S]*
 {const s=fresh(),w=T.ROOM.watch({state:s}),u=ui(null);const n={watching:true,status:'play',room:'K7QM',watchers:1,view:w};
  let m=u.watchPick(n);ok(m.view?.me?.id===w.order[0].id&&u.watchAll,'처음엔 첫 플레이어의 화면');
  u.watchId=w.order[3].id;m=u.watchPick(n);ok(m.view?.me?.id===w.order[3].id,'고른 플레이어('+w.order[3].name+')의 화면');
- u.now=m;const h=u.play(m.view);ok(u.mast().includes('id="watch-seat"')&&u.mast().includes('selected>'+w.order[3].name+'</option>'),'위쪽에 "관전 · '+w.order[3].name+'의 화면"');
+ u.now=m;const h=u.play(m.view);ok(h.includes('aria-label="관전할 플레이어"')&&h.includes('aria-pressed="true">'+w.order[3].name+'</button>'),'위쪽에 "관전 · '+w.order[3].name+'의 화면"');
  ok(/id="draft"[^>]*disabled/.test(h),'관전 중에는 말 칸을 쓸 수 없음');
- ok(u.watchSeatPicker().match(/<option /g)?.length===8,'시점 선택으로 누구의 화면이든 열 수 있음');
+ ok(u.watchSeatPicker().match(/data-do="watch-seat"/g)?.length===8,'시점 선택으로 누구의 화면이든 열 수 있음');
  ok(h.includes('data-do="roster-toggle"')&&h.includes('aria-expanded="false"'),'현장 명단은 접힌 상태로 시작');
  const plain={watching:false,status:'play',view:C.view(s,s.players[0].id)};ok(u.watchPick(plain)===plain&&u.watchAll===null,'관전이 아닌 방은 그대로');}
 // All eight seats stay accessible through the viewpoint control, separately from visible people.
@@ -72,7 +72,12 @@ const btns=h=>[...h.matchAll(/<button([^>]*data-do="action-group"[^>]*)>([\s\S]*
    const v=u.now.view,plain=ui(v);
    ok(JSON.stringify(u.herePlayers(v))===JSON.stringify(plain.herePlayers(v)),'관전 명단은 '+seat.name+'이 볼 수 있는 사람만 표시');
    ok(!u.herePlayers(v).some(p=>p.id===dead.id)&&u.deadCards(v).includes(dead.name),'사망자는 사망자 목록에 표시');
-   ok((u.watchSeatPicker().match(/<option /g)||[]).length===8,'사망한 자리도 관전 시점 메뉴에서 선택 가능');
+   ok((u.watchSeatPicker().match(/data-do="watch-seat"/g)||[]).length===8,'여덟 자리의 이름 버튼이 보임');
+   u.render=()=>{};
+   u.switchSeat(dead.id);
+   ok(u.now.view.me.id===dead.id&&u.now.view.me.hp===0,'클릭한 사망자의 화면과 체력 표시');
+   u.switchSeat(s.players[0].id);
+   ok(u.now.view.me.id===s.players[0].id,'다른 자리로 다시 전환');
  }
 }
 // 6. 시작 화면과 대기실

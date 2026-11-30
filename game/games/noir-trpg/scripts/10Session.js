@@ -170,7 +170,7 @@ async function askScreen(r,v,prompt,purpose,wait=18){
  let remaining=wait, history='';
  const lookup=library.length?'지난 판 패배기록 '+library.length+'건을 직접 찾을 수 있다. 찾으려면 {"기록검색":"낱말","쪽":1}, 전체 목록은 빈 검색어, 다음 쪽은 쪽 번호를 바꾼다. 본문을 읽으려면 {"기록열기":번호}. 조회에는 게임 행동을 쓰지 않는다. 바로 플레이하려면 원래 응답 형식을 쓴다.':'';
  while(true){
-  const options=[lookup,'명단에서 인물 상태를 펼치려면 {"인물상태":"화면에 보이는 이름"}, 본인은 {"인물상태":"나"}'];
+  const options=[lookup,'명단에서 인물 상태를 펼치려면 {"인물상태":"화면에 보이는 이름"}'];
   if(!seen.has('죽음'))options.push('주민 명단의 [사망자] 탭을 열려면 {"열기":"사망자"}');
   const answer=await ask(r,[prompt,history,...options].filter(Boolean).join('\n'),purpose,remaining);
   if(!answer||typeof answer!=='object')return answer;

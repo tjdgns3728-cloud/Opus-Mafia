@@ -26,7 +26,7 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
 
 (async()=>{
  const perspective=ui.now.view, screen=globalThis.NoirScreen.read(perspective);
- const photo=view=>ui.moveDeck(view).match(/class="destination-photo"><img src="([^"]+)"/)?.[1];
+ const photo=view=>ui.moveDeck(view).match(/class="scene-image place-scene"><img src="([^"]+)"/)?.[1];
  const photoPath=key=>'/project/assets/destinations/'+key+'.webp';
  assert.equal(photo(perspective),photoPath('hall'));
  const submit=picks=>globalThis.NoirScreen.press(perspective,screen,{'버튼':'마을 진료소','고른 것':picks});
@@ -89,8 +89,10 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
    await click(key==='home'?'move-home':'move-choice',{place:key==='hall'?'':key});
    assert.equal(photo(samePlace),photoPath(key));
    if(key==='home')await click('pick-house',{house:other.id});
-   const arrival={...samePlace,me:{...samePlace.me,location:key,houseId:key==='home'?other.id:null},locationName:place.name};
-   assert.ok(ui.play(arrival).includes('<figure class="scene-image place-scene"><img src="'+photo(samePlace)+'"'));
+   const arrival={...samePlace,stage:'plan',me:{...samePlace.me,location:key,houseId:key==='home'?other.id:null},locationName:place.name};
+   assert.equal((ui.play(samePlace).match(/<figure class="scene-image place-scene/g)||[]).length,1);
+    assert.equal((ui.play(arrival).match(/<figure class="scene-image place-scene/g)||[]).length,1);
+    assert.ok(ui.play(arrival).includes('<figure class="scene-image place-scene"><img src="'+photo(samePlace)+'"'));
    assert.ok(ui.play(arrival).includes('<figcaption class="scene-caption">'+place.name+'</figcaption>'));
    const file=fs.readFileSync(path.resolve(dir,'../assets/destinations',key+'.webp'));
    assert.equal(file.toString('ascii',8,12),'WEBP');
@@ -99,10 +101,8 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
  }
  await click('move-choice',{place:'office'});
  const own={...samePlace,myHouse:me.id,locationName:me.name+'의 집',me:{...me,location:'home',houseId:me.id}};
- for(const preview of [false,true]){
-   assert.match(ui.placePhoto(own,'home','내 집',preview),/house-interior/);
-   assert.doesNotMatch(ui.placePhoto(own,'home','주택가',preview,null),/house-interior/);
- }
+ assert.match(ui.placePhoto(own,'home','내 집'),/house-interior/);
+ assert.doesNotMatch(ui.placePhoto(own,'home','주택가',null),/house-interior/);
  await click('move-home',{place:'home'});await click('pick-house',{house:me.id});
  assert.match(ui.moveDeck(samePlace),/house-interior/);
  const alley={...own,me:{...own.me,alley:'out'}};
@@ -116,11 +116,11 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
  s.scenario.exploded=false;
  delete s.scenario.continuation.minerRescue;
  const nightMine={...samePlace,turn:2,mineBlocked:true,me:{...me,location:'warehouse'}};
- for(const preview of [false,true]){
-   const mine=ui.placePhoto(nightMine,'warehouse','갱도 입구',preview);
+ {
+   const mine=ui.placePhoto(nightMine,'warehouse','갱도 입구');
    assert.match(mine,/night mine-blocked/);
    assert.ok(mine.includes('/project/assets/mine-blocked.jpg'));
-   const hideout=ui.placePhoto(nightMine,'hideout','본거지',preview);
+   const hideout=ui.placePhoto(nightMine,'hideout','본거지');
    assert.match(hideout,/hideout\.png/);
    assert.doesNotMatch(hideout,/mine-blocked/);
  }
