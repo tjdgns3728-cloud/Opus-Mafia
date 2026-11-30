@@ -4,7 +4,7 @@ const particle=(name,a,b)=>{const n=String(name),c=n.charCodeAt(n.length-1);retu
  const selfAttack=f.pov==='attacker',selfTarget=f.pov==='target',a=selfAttack?'당신':f.attacker||'보이지 않는 상대',t=selfTarget?'당신':f.target||'그 사람';
  const weapon=f.weaponKnown&&f.weapon?f.weapon:null,how=weapon?' '+weapon+'으로':'',where=f.ambush?'기습':f.publicAttack?'사람들 앞':f.dark?'어둠 속':'';
  const def=f.defenseType==='block'?'막기':'피하기';let res=f.damage===0?'다치지 않음':f.reduction>0?(f.defenseType==='block'?'일부 막았지만 다침':'일부 피했지만 다침'):'맞음';
- if(f.damage>0){if(f.after===0)res+=' · 쓰러짐';else if(f.bleeding)res+=' · 출혈';else if(f.weapon==='권총'&&f.damage>=5)res+=' · 총상';}
+ if(f.damage>0){if(f.after===0)res+=' · 쓰러짐';else if(f.after<=2)res+=' · 깊은 상처'+(f.bleeding?' · 출혈':'');else if(f.bleeding)res+=' · 출혈';else if(f.weapon==='권총'&&f.damage>=5)res+=' · 총상';}
  const exposed=selfAttack&&f.visibleWitnesses?.length?' 목격: '+f.visibleWitnesses.join(', ')+'.':'';
  return `${particle(a,'이','가')} ${particle(t,'을','를')}${how} 공격${where?'('+where+')':''} · ${t} ${def} → ${res}.${exposed}`;
 }

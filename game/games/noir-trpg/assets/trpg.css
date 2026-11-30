@@ -18,8 +18,8 @@ button:hover{background:#3c3734;border-color:#b09a71}
 button.gold{background:linear-gradient(#b8a27c,#998360);color:#161412;border-color:#c5b18c}
 input,textarea,select{background:#101012;color:#ded6c9;border-color:#514b42}
 .location-bar h1{letter-spacing:3px;font-size:30px}
-.scene-image{filter:grayscale(.88) sepia(.13);border:1px solid #7c6b4e;box-shadow:0 12px 25px #0008,inset 0 0 50px #0008}
-.scene-image.night{filter:grayscale(.95) brightness(.55)}
+.scene-image{filter:saturate(1.15);border:1px solid #7c6b4e;box-shadow:0 12px 25px #0008,inset 0 0 50px #0008}
+.scene-image.night{filter:saturate(1.15) brightness(.90)}
 .scene-caption{background:linear-gradient(transparent,#08080be8);font-size:23px;letter-spacing:5px}
 .scene-caption span{color:#afa390}
 .environment{background:#202023;border-color:#8a7454}
@@ -45,7 +45,7 @@ input,textarea,select{background:#101012;color:#ded6c9;border-color:#514b42}
 .case,.offer{background:#252124;border-color:#4b4036}.time-budget{border-color:#54473b}
 .overlay{background:#08080cdd;backdrop-filter:blur(5px)}.overlay>div{background:linear-gradient(140deg,#2c2829,#151417);color:#ddd0bb;border:1px solid #a58b61;box-shadow:0 0 0 5px #171417,0 0 0 6px #504333,0 25px 90px #000;width:min(520px,90vw)}
 .overlay small{color:#b59b73}.overlay h2{letter-spacing:2px;margin:10px 0 25px}.overlay label{margin:18px 0;color:#b8aa94}.overlay select{padding:12px}.overlay .muted{color:#a49a8b}.picker-summary{padding:13px;background:#100e11;border-left:2px solid #9b805a;color:#d1b991}.picker-footer{display:flex;gap:10px;justify-content:flex-end}.picker-footer button{margin-top:12px}.action-picker select:disabled{opacity:1;color:#c8baa4}
-.film-bg{filter:grayscale(1) brightness(.48)}.title-card{background:#181619ed;border-color:#8c7452}.ending{background:#151216f5}
+.film-bg{filter:saturate(1.2) brightness(.94)}.title-card{background:#181619ed;border-color:#8c7452}.ending{background:#151216f5}
 @media(min-width:1101px){.layout{grid-template-columns:245px minmax(430px,1fr) 245px;max-width:1920px}.center{padding-left:20px;padding-right:20px}}
 @media(min-width:801px){.center{overflow-y:auto}.scene-image{flex:0 0 clamp(280px,36vh,440px);min-height:280px}.environment{max-height:70px}#story-scroll{flex:1 0 120px;min-height:120px}.actions{max-height:none;overflow:visible;flex:none;padding-bottom:6px}.choice-row{max-height:none}.ready{margin-top:10px}.person-detail{margin-top:16px}}
 @media(min-width:801px) and (max-height:800px){.scene-image{flex-basis:260px;min-height:260px}#story-scroll{flex-basis:115px}.actions{max-height:none}}
@@ -112,7 +112,7 @@ button.term-player:focus-visible{outline:1px solid #e1c28d;outline-offset:2px}
 
 /* Local photo records and the reporter's printed edition. */
 .overlay>.press-editor,.overlay>.newspaper{max-height:88vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}.overlay>.press-editor{width:min(760px,92vw);background:linear-gradient(140deg,#2c2829,#151417);color:#ddd0bb;border:1px solid #a58b61;padding:24px;box-shadow:0 25px 90px #000}.newspaper .paper-mast{height:auto}.newspaper small{color:#635846}.press-editor .photo-note{color:#b9b5ad}
-.self nav{flex-wrap:wrap}.self nav button{flex:1 0 28%}.paper-link{border-bottom:1px solid #49443e;padding:12px 0}.paper-link button,.photo-link{display:block;width:100%;text-align:left;margin:7px 0;white-space:normal}.overlay .newspaper{max-width:780px;width:min(780px,92vw);background:#d5c8a9;color:#27221d;padding:26px;box-shadow:0 16px 80px #000b;font-family:Georgia,'Batang',serif}.newspaper .paper-mast{position:static;display:block;background:none;border-block:3px double #51483a;padding:8px 0;text-align:center;color:inherit;min-height:0}.paper-mast h2{font-size:34px;margin:8px}.newspaper h1{font-size:28px;line-height:1.4;margin:18px 0}.press-photo{margin:12px 0}.press-photo-image{height:210px;background-image:url('/project/assets/places.png');background-size:300% 200%;filter:grayscale(1);position:relative;border:4px solid #b8b4aa;overflow:hidden}.photo-silhouettes{display:flex;gap:12px;position:absolute;bottom:0;left:0;right:0;align-items:end;justify-content:center;background:linear-gradient(transparent,#080808e8);padding:12px 8px 8px;flex-wrap:wrap}.photo-subject{color:#eee;text-shadow:0 1px 3px #000;display:flex;align-items:center;flex-direction:column;font:13px sans-serif;min-width:62px}.photo-subject small{font-size:10px;color:#eee}.silhouette{position:relative;display:block;width:28px;height:42px;background:#131313;border:1px solid #b7b7b7;border-radius:12px 12px 3px 3px;margin:12px 0 4px}.silhouette:before{content:'';position:absolute;top:-14px;left:6px;width:14px;height:14px;border-radius:50%;background:#131313;border:1px solid #b7b7b7}.fallen .silhouette{transform:rotate(80deg);height:32px}.press-photo figcaption{font:12px sans-serif;line-height:1.7;margin:8px 0}.photo-moment{font-size:15px;line-height:1.8}.photo-note,.paper-disclaimer{font:12px/1.7 sans-serif;color:inherit;opacity:.8}.editorial{border-top:1px solid #6c6250;margin-top:18px;padding-top:12px}.editorial p{white-space:pre-wrap;line-height:1.9}.newspaper .term,.newspaper .person-name,.newspaper .player-label{color:#3d2d1c}.overlay .press-editor{max-width:760px}.press-editor .press-photo-image{height:150px}.press-editor input{width:100%;background:#17191e;color:#e1ddd3;border:1px solid #555;padding:10px}.press-editor label{display:block;margin:12px 0}.press-editor label>input,.press-editor label>textarea,.press-editor label>select{display:block;margin-top:6px}.newspaper button{border-color:#6c6250;color:#2a231c;background:#c6b797}.press-editor .photo-note{font-size:11px}
+.self nav{flex-wrap:wrap}.self nav button{flex:1 0 28%}.paper-link{border-bottom:1px solid #49443e;padding:12px 0}.paper-link button,.photo-link{display:block;width:100%;text-align:left;margin:7px 0;white-space:normal}.overlay .newspaper{max-width:780px;width:min(780px,92vw);background:#d5c8a9;color:#27221d;padding:26px;box-shadow:0 16px 80px #000b;font-family:Georgia,'Batang',serif}.newspaper .paper-mast{position:static;display:block;background:none;border-block:3px double #51483a;padding:8px 0;text-align:center;color:inherit;min-height:0}.paper-mast h2{font-size:34px;margin:8px}.newspaper h1{font-size:28px;line-height:1.4;margin:18px 0}.press-photo{margin:12px 0}.press-photo-image{height:210px;background-image:url('/project/assets/places.png');background-size:300% 200%;filter:saturate(1.1);position:relative;border:4px solid #b8b4aa;overflow:hidden}.photo-silhouettes{display:flex;gap:12px;position:absolute;bottom:0;left:0;right:0;align-items:end;justify-content:center;background:linear-gradient(transparent,#080808e8);padding:12px 8px 8px;flex-wrap:wrap}.photo-subject{color:#eee;text-shadow:0 1px 3px #000;display:flex;align-items:center;flex-direction:column;font:13px sans-serif;min-width:62px}.photo-subject small{font-size:10px;color:#eee}.silhouette{position:relative;display:block;width:28px;height:42px;background:#131313;border:1px solid #b7b7b7;border-radius:12px 12px 3px 3px;margin:12px 0 4px}.silhouette:before{content:'';position:absolute;top:-14px;left:6px;width:14px;height:14px;border-radius:50%;background:#131313;border:1px solid #b7b7b7}.fallen .silhouette{transform:rotate(80deg);height:32px}.press-photo figcaption{font:12px sans-serif;line-height:1.7;margin:8px 0}.photo-moment{font-size:15px;line-height:1.8}.photo-note,.paper-disclaimer{font:12px/1.7 sans-serif;color:inherit;opacity:.8}.editorial{border-top:1px solid #6c6250;margin-top:18px;padding-top:12px}.editorial p{white-space:pre-wrap;line-height:1.9}.newspaper .term,.newspaper .person-name,.newspaper .player-label{color:#3d2d1c}.overlay .press-editor{max-width:760px}.press-editor .press-photo-image{height:150px}.press-editor input{width:100%;background:#17191e;color:#e1ddd3;border:1px solid #555;padding:10px}.press-editor label{display:block;margin:12px 0}.press-editor label>input,.press-editor label>textarea,.press-editor label>select{display:block;margin-top:6px}.newspaper button{border-color:#6c6250;color:#2a231c;background:#c6b797}.press-editor .photo-note{font-size:11px}
 
 /* Event photos retain action geometry from the captured world moment. */
 .press-photo-image:has(.action-photo-svg){height:auto;aspect-ratio:2/1;background-size:300% 200%}
@@ -348,7 +348,7 @@ nav button{min-height:40px;font-size:12px}
 .destination-photo{position:relative;flex:1 0 84px;min-height:0;overflow:hidden;margin:0;border:1px solid #58564f;background:#191919}
 .composer[hidden]{display:none}
 .scene-image.place-scene{margin:0;background:#191919;filter:none}
-.place-scene.night>img,.destination-photo.night>img{filter:grayscale(.95) brightness(.55)}
+.place-scene.night>img,.destination-photo.night>img{filter:saturate(1.15) brightness(.90)}
 .place-scene>img,.destination-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
 .destination-photo figcaption{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#080808d9);padding:16px 10px 6px;font-size:15px;font-weight:700;color:#fff}
 .destination-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;flex:none}
@@ -387,3 +387,102 @@ nav button{min-height:40px;font-size:12px}
 .action-slot .night-rest-warning{color:#ff9999;font-size:12px;font-weight:700;line-height:1.35;margin:4px 0 0}
 
 .npc-label.mafia-npc{color:#ef958b}.self-card .status-row{margin-top:6px}
+
+/* Each pane keeps its place as scenes, speakers and health change. */
+@media(min-width:1101px){
+ #noir .layout{grid-template-columns:calc(245px + 1cm) minmax(0,1fr) calc(245px + 1cm)}
+}
+@media(min-width:1001px) and (max-width:1100px){
+ #noir .layout{grid-template-columns:calc(190px + 1cm) minmax(0,1fr) calc(215px + 1cm)}
+}
+@media(min-width:801px) and (max-width:1000px){
+ #noir .layout{grid-template-columns:calc(165px + 1cm) minmax(0,1fr) calc(175px + 1cm)}
+}
+#noir.replay-mode .replay-bar{
+ height:54px;min-height:54px;flex:0 0 54px;box-sizing:border-box;flex-wrap:nowrap;white-space:nowrap;
+ overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain
+}
+.replay-bar>*,.watch-label,.seat-picker{flex:none}
+.replay-bar label span{min-width:9ch;font-variant-numeric:tabular-nums;text-align:right}
+.seat-picker{display:inline-flex;gap:6px;align-items:center}
+#watch-seat{min-width:5.2em}
+#noir .people,#noir .self{min-width:0;padding:14px clamp(9px,1.2vw,21px)}
+#noir .self{
+ display:grid;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:clamp(145px,19dvh,184px) 112px minmax(0,1fr) 108px;
+ align-content:stretch;gap:10px;min-height:0;overflow:hidden
+}
+#noir .self-card,#noir .side-content,#noir .time-budget{
+ min-height:0;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain
+}
+#noir .self-card h2{margin:6px 0 12px}
+#noir .self nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:34px;align-content:start;gap:4px;margin:0}
+#noir .self nav button{min-width:0;margin:0;padding:3px 2px;line-height:1.2;overflow-wrap:anywhere}
+#noir .time-budget{margin:0;padding-top:8px}
+#noir .people-list{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-height:0;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
+#noir .people .person{flex:none;min-height:48px;height:auto;max-height:none;padding:9px 10px}
+#noir .people .person .status-row{flex-wrap:wrap;white-space:normal}
+#noir .people .person .my-acts{white-space:normal}
+#noir .people-list.dead-list{flex:0 1 auto;max-height:min(40dvh,310px);margin-bottom:10px}
+#noir .people>.composition-open{margin-top:auto}
+.dead-group h3{margin:6px 0;font-size:13px}
+.dead-group h3 small{color:var(--muted);font-weight:400}
+.dead-group ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:4px 12px}
+.dead-group li,.dead-group p{margin:0;line-height:1.6}
+.dead-group+.dead-group{padding-top:8px;border-top:1px solid var(--line)}
+#noir .center>.location-bar{grid-area:1/1}
+#noir .center>.scene-image,#noir .center>.verdict-scene{grid-area:2/1}
+#noir .center>.scene-info{grid-area:3/1}
+#noir .center>.story-title{grid-area:4/1}
+#noir .center>.story-split{grid-area:5/1}
+#noir .center>.chat-clock{grid-area:6/1}
+#noir .center>.composer,#noir .center>.downed-note{grid-area:7/1}
+#noir .center>.downed-note{margin:0;min-height:0;overflow:auto}
+#noir .center>.actions{grid-area:8/1}
+.house-interior{position:absolute;inset:0 auto 0 50%;transform:translateX(-50%);height:100%;max-width:100%;aspect-ratio:1;
+ background:url('/project/assets/places.png') 100% 100% / 300% 200% no-repeat}
+.place-scene>img,.destination-photo>img{filter:saturate(1.6) brightness(1.27)}
+.place-scene.night>img,.destination-photo.night>img{filter:saturate(1.35) brightness(1.10)}
+.place-scene.night>.house-interior{filter:brightness(.87)}
+@media(max-width:800px){
+ #noir.replay-mode .replay-bar{height:112px;min-height:112px;flex-basis:112px;display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:repeat(3,30px);align-content:center;justify-content:start;gap:3px 7px;padding:3px 8px}
+ .replay-bar>nav{grid-column:1 / 3;grid-row:2}
+ .replay-bar>#replay-day{grid-column:3;grid-row:2;min-width:0}
+ .replay-bar>label:has(#replay-seek){grid-row:3;grid-column:1 / -1}
+ .replay-bar>a{grid-column:3;grid-row:1;text-align:right}
+ #noir .layout>.people,#noir .layout>.self{height:660px;min-height:0}
+ #noir .layout>.people{overflow:hidden}
+ #noir .self{grid-template-rows:148px 132px minmax(0,1fr) 108px}
+ #noir .self nav{grid-auto-rows:40px}
+ #noir .self nav button{min-height:40px;font-size:12px}
+}
+
+#noir .people{background:#1c1d1e;padding:22px 16px 16px}
+#noir .aside-head>small{font:600 13px/1.4 "Malgun Gothic",sans-serif;letter-spacing:0;color:#bcb3a4}
+#noir .people-tabs{display:flex;gap:14px;margin:12px 0 19px;border-bottom:1px solid #484440}
+#noir .people-tabs button{flex:0 1 auto;display:flex;align-items:center;gap:5px;margin:0;padding:0 0 9px;min-height:36px;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:#b4b1ac;box-shadow:none;font:500 13px/1.4 "Malgun Gothic",sans-serif;white-space:nowrap}
+#noir .people-tabs button[aria-selected=true]{color:#f1d49e;border-bottom-color:#e0b470}
+#noir .people-tabs button small{display:inline;margin:0;font:inherit;font-size:11px;color:inherit}
+#noir .people .person .player-label{font:600 16px/1.4 "Malgun Gothic",sans-serif;color:#ece8df}
+#noir .people .person .person-heading{align-items:center;justify-content:flex-start;flex-wrap:wrap}
+#noir .people .person:hover,#noir .people .person:focus-visible,#noir .people .person.selected{outline:2px solid #c0a775;outline-offset:-2px}
+#noir .people>.composition-open{background:none;border:0;border-top:1px solid #484440;border-radius:0;text-align:left;padding:16px 0 4px;box-shadow:none;color:#c2b7a4}
+#noir .people-list:not(.dead-list):has(.person){gap:12px;padding:3px 3px 8px}
+#noir .people .person{width:100%;height:54px;min-height:54px;max-height:54px;display:flex;align-items:center;gap:14px;padding:0 14px;border:0;border-radius:8px;background:transparent;box-shadow:none;overflow:hidden}
+#noir .people .person:has(.player-label):hover{background:#292b2a}
+#noir .people .person::before{content:"";width:6px;height:6px;border-radius:50%;background:#ad9f88;flex:none}
+#noir .people .person-body{flex:1}
+
+#noir .people .person.is-self{background:#282b29}
+#noir .people .person.is-self::before{background:#e2bd78}
+#noir .people .roster-entry{flex:none;min-width:0}
+#noir .people-list:has(.roster-entry){gap:12px}
+#noir .people .person[aria-expanded],.self-status-toggle{cursor:pointer}
+#noir .people .person[aria-expanded]::after,.self-status-toggle::after{content:"";width:7px;height:7px;flex:none;border:solid #b6a98e;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 3px 0 auto}
+#noir .people .person[aria-expanded=true]::after,.self-status-toggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:4px}
+.roster-status{padding:8px 10px 10px 17px;margin:0 4px 2px 14px;border-left:2px solid #70614b;color:#e2dccf;line-height:1.6;font-size:13px}
+.roster-status p{margin:3px 0 8px}.roster-status p:last-child{margin-bottom:0}
+.roster-status strong{display:block;color:#d9bc88;font-weight:600}
+.self-status-toggle{display:flex;gap:12px;align-items:center;margin:9px 0 2px;padding:5px 8px;min-height:30px}
+.self .roster-status{margin-left:0}
+#noir .people .person .npc-label{font-size:16px}

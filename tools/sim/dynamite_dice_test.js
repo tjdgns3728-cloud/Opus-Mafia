@@ -60,7 +60,7 @@ const setup=(masked=false)=>{const s=game();s.scenario.spots=['cart','barrel'];s
 {const {s,m}=setup();s.stage='hazard';S.hazardAction(s,m,'keep',rng);S.resolveHazard(s,seq([0.99,0.5]));
  ok(s.cases.some(c=>c.target===m.id&&c.caught)&&s.scenario.bombs.find(b=>b.id==='d1').where==='carry:'+m.id&&m.location!=='tavern','그대로 가져가고 달아나면: 폭약을 품고 다른 곳으로, 고발은 남음');}
 {const {s,m}=setup();s.stage='hazard';S.resolveHazard(s,seq([0.01]));ok(s.cases.some(c=>c.target===m.id&&c.caught),'15초 안에 고르지 않으면 그대로 가져간 것과 같음(고발)');}
-{const {s,m}=setup(true);const v=S.hazardView(s,m);ok(v?.kind==='confront'&&!s.cases.some(c=>c.target===m.id)&&s.players.filter(o=>o.team==='town').every(o=>o.known.some(k=>/얼굴을 가린 사람 1이 .*폭약을 꺼냈소/.test(String(k.text)))),'얼굴을 가렸으면: 이름 없는 말이 퍼지고, 같은 선택이 나옴');
+{const {s,m}=setup(true);const v=S.hazardView(s,m);ok(v?.kind==='confront'&&!s.cases.some(c=>c.target===m.id)&&s.players.filter(o=>o.team==='town').every(o=>o.known.some(k=>/얼굴 가림 1이 .*폭약을 꺼냈소/.test(String(k.text)))),'얼굴을 가렸으면: 이름 없는 말이 퍼지고, 같은 선택이 나옴');
  s.stage='hazard';S.hazardAction(s,m,'return',rng);S.resolveHazard(s,rng);ok(!s.cases.some(c=>c.target===m.id)&&!!m.faceCover&&s.scenario.bombs.find(b=>b.id==='d1').where==='secured','변장한 채 돌려주면 고발 없이 폭약만 회관으로');}
 
 // 6. AI도 사람과 같은 화면 글과 버튼으로 고른다(지시문에 조언 없음)

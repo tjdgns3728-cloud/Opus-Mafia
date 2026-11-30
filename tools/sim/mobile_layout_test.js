@@ -26,7 +26,7 @@ ok(has('.actions>.ready',['min-height:44px','font-size:13px']),'② 선택 마�
 ok(has('.action-deck>.fixed-arrow',['height:44px','font-size:13px']),'② 작은/큰 행동 화살표 44px·13px');
 ok(has('.feed-tabs button,.reading-tools button',['min-height:40px','font-size:12px']),'③ 기록 탭 40px·12px');
 ok(has('header button',['min-height:40px','font-size:12px']),'③ 머리줄 버튼 40px·12px');
-ok(has('nav button',['min-height:40px','font-size:12px']),'③ 내 인물 탭 40px·12px');
+ok(has('\nnav button',['min-height:40px','font-size:12px']),'③ 내 인물 탭 40px·12px');
 {/* 2026-11-25 시험 보강: 12px 규칙은 휴대폰 덩어리 안에서만 찾는다(전에는 정규식이 덩어리 밖 글까지 볼 수 있었음) */const inner=body.slice(body.indexOf('{')+1,body.lastIndexOf('}'));const rules=[...inner.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m=>({sel:m[1].split(',').map(x=>x.trim()),decl:m[2]}));
  ok(rules.some(r=>r.sel.includes('.action-progress')&&/font-size:12px/.test(r.decl)),'③ 진행 글 12px(휴대폰 덩어리 안의 규칙)');}
 // 데스크톱 한 화면 고정 규칙(81줄)은 그대로

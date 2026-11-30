@@ -170,18 +170,26 @@ async function askScreen(r,v,prompt,purpose,wait=18){
  let remaining=wait, history='';
  const lookup=library.length?'지난 판 패배기록 '+library.length+'건을 직접 찾을 수 있다. 찾으려면 {"기록검색":"낱말","쪽":1}, 전체 목록은 빈 검색어, 다음 쪽은 쪽 번호를 바꾼다. 본문을 읽으려면 {"기록열기":번호}. 조회에는 게임 행동을 쓰지 않는다. 바로 플레이하려면 원래 응답 형식을 쓴다.':'';
  while(true){
-  const options=[lookup];
-  if(!seen.has('죽음'))options.push('주민 명단의 [죽음] 탭을 열려면 {"열기":"죽음"}');
+  const options=[lookup,'명단에서 인물 상태를 펼치려면 {"인물상태":"화면에 보이는 이름"}, 본인은 {"인물상태":"나"}'];
+  if(!seen.has('죽음'))options.push('주민 명단의 [사망자] 탭을 열려면 {"열기":"사망자"}');
   const answer=await ask(r,[prompt,history,...options].filter(Boolean).join('\n'),purpose,remaining);
   if(!answer||typeof answer!=='object')return answer;
-  const dead=answer['누름']?.[0]?.['버튼']==='죽음'||answer['열기']==='죽음';
+  const dead=['사망자','죽음'].includes(answer['누름']?.[0]?.['버튼'])||['사망자','죽음'].includes(answer['열기']);
   const search=library.length&&typeof answer['기록검색']==='string';
   const open=library.length&&answer['기록열기']!=null;
-  if(!dead&&!search&&!open)return answer;
+  const statusName=typeof answer['인물상태']==='string'?answer['인물상태']:null;
+  if(!dead&&!search&&!open&&!statusName)return answer;
   remaining=Math.floor((until-Date.now())/1000);
   if(r.state!==state||state.epoch!==epoch||state.stage!==stage||remaining<1)return null;
   const meta={id,seat:seatOf(C.find(state,id)),day:state.day,turn:state.turn,stage,purpose};
-  if(dead){
+  if(statusName){
+   const statusKey='상태/'+statusName;
+   if(seen.has(statusKey))return null;
+   seen.add(statusKey);
+   const status=globalThis.NoirScreen.statusOf(C.view(state,id),statusName);
+   history+='\n'+statusName+' · '+(status||'현재 명단에 없는 이름입니다.');
+   r.record?.({event:'ai-open-status',...meta,name:statusName,available:status!==null});
+  }else if(dead){
    if(seen.has('죽음'))return null;
    seen.add('죽음');
    r.record?.({event:'ai-open-tab',...meta,tab:'죽음'});

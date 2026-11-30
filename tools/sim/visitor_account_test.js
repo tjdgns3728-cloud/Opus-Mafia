@@ -21,7 +21,7 @@ for(const [place,npc] of [['tavern','barkeep'],['chapel','bellringer']]){
  assert.equal(pressed?.action?.verb,'askVisitors');
  assert.equal(C.smallAct(s,reader.id,pressed.action,rng),null);
  assert.equal(reader.used.small,true);const k=reader.known.at(-1);
- assert.equal(k.kind,'claim');assert.match(k.text,/2일째 낮 1.*얼굴을 가린 사람 1/);
+ assert.equal(k.kind,'claim');assert.match(k.text,/2일째 낮 1.*얼굴 가림 1/);
  assert.ok(!k.text.includes(visitor.name)&&!k.text.includes(unseen.name));
  console.log('통과 · '+n.name+' 목격담에는 당시 보였던 이름과 턴만 나옴. 묻는 데 작은 행동 1회');
 }

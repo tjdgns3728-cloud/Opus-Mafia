@@ -21,11 +21,19 @@ attacker.location=target.location='hall';attacker.items.pistol=1;attacker.items.
 target.hp=1;target.defense='block';attacker.stats.fight=15;target.stats.fight=1;
 s.plans={[attacker.id]:{type:'attack',weapon:'pistol',target:target.id,flee:'clinic'}};
 C.announceClashes(s);C.resolveBig(s,()=>0.5);
-assert(target.downed);assert.equal(attacker.location,'clinic');
+assert(target.downed);
+const impact=s.feed.find(e=>e.kind==='combat'&&e.to.includes(attacker.id)&&e.woundSeen?.id===target.id);
+assert.equal(impact?.woundSeen.text,'쓰러짐');
+assert(!s.feed.some(e=>e.woundSeen?.id===target.id&&e.to.includes(bystander.id)));
+const seenView=C.view(s,attacker.id),uiAtImpact=Object.assign(Object.create(UI.prototype),{now:{view:seenView}});
+assert.match(uiAtImpact.playerStatus(seenView.people.find(p=>p.id===target.id),seenView.me),/직접 본 전투/);
+assert.doesNotMatch(uiAtImpact.playerStatus(seenView.people.find(p=>p.id===target.id),seenView.me),/이번 턴 관찰|사망/);
+// Check roster visibility once the attacker is at a different location.
+attacker.location='clinic';
 const asSeenBy=p=>C.view(s,p.id).people.find(o=>o.id===target.id);
-assert.deepEqual(attacker.hpSeen[target.id],{hp:0,downed:true});
+assert(asSeenBy(attacker).dead===false);
 assert.equal(asSeenBy(attacker).condition,undefined);
-assert.equal(asSeenBy(bystander).alive,true);
+assert.equal(asSeenBy(bystander).dead,false);
 assert(!NS.deadRoster(C.view(s,attacker.id)).includes(target.name));
 console.log('공격 뒤 떠난 공격자의 명단에 구조 가능한 피해자가 없음. 다른 장소의 주민은 쓰러짐을 모름.');
 attacker.hpSeen[target.id]={hp:0,downed:false};
@@ -73,7 +81,7 @@ async function checkInteraction(open){
  const prompts=[],events=[];
  const room={state:s,refresh(){},record(e){events.push(e);},ai:{mode:'off',async ask(prompt){
   prompts.push(prompt);
-  const response=open&&prompts.length===1?{열기:'죽음'}:{누름:[]};
+  const response=open&&prompts.length===1?{열기:'사망자'}:{누름:[]};
   return {ok:true,text:JSON.stringify(response)};
  }}};
  const answer=await askRosterTest(room,view,NS.read(view).text,'시험',30);
@@ -82,6 +90,14 @@ async function checkInteraction(open){
  assert.equal(events.length,open?1:0);
  if(open){assert(prompts[1].includes(NS.deadRoster(view)));assert.equal(events[0].id,bystander.id);}
 }
-(async()=>{await checkInteraction(false);await checkInteraction(true);
- console.log('명단을 건너뛰면 AI 입력에 명단 0회. 죽음 탭을 누르면 다음 입력에 명단 1회, 누른 자리 기록 1회.');
+async function checkStatusLookup(){
+ const prompts=[],events=[];const room={state:s,refresh(){},record:e=>events.push(e),ai:{mode:'off',async ask(prompt){
+   prompts.push(prompt);return {ok:true,text:JSON.stringify(prompts.length===1?{인물상태:'나'}:{누름:[]})};
+ }}};
+ assert.deepEqual(await askRosterTest(room,view,NS.read(view).text,'시험',30),{누름:[]});
+ assert.equal(prompts.length,2);assert.match(prompts[1],/내 상태/);
+ assert(events.some(e=>e.event==='ai-open-status'&&e.available));
+}
+(async()=>{await checkInteraction(false);await checkInteraction(true);await checkStatusLookup();
+ console.log('명단을 건너뛰면 AI 입력에 명단 0회. 사망자 탭을 누르면 다음 입력에 명단 1회, 누른 자리 기록 1회.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

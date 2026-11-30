@@ -49,8 +49,8 @@ const lbl=C.choices(s,W.id,'big').find(a=>a.type==='attack'&&a.target===M.id)?.l
    assert.equal(C.smallAct(state,viewer.id,{type:'investigate',target:id},()=>.5),null);
  };
  const ui=Object.create(UI.prototype);
- const card=(viewer,id)=>{
-   const v=C.view(state,viewer.id);ui.now={view:v};
+ const card=(viewer,id,open=true)=>{
+   const v=C.view(state,viewer.id);ui.now={view:v};ui.statusOpen=open?ui.statusKey('player',id):null;
    return ui.personCard([...v.people,...v.strangers].find(p=>p.id===id),v.me);
  };
  grant(actor,target.id,false);
@@ -58,7 +58,9 @@ const lbl=C.choices(s,W.id,'big').find(a=>a.type==='attack'&&a.target===M.id)?.l
  for(const turn of [0,1,2]){
    assert.equal(state.turn,turn);
    grant(actor,target.id,true);
-   assert.match(card(actor,target.id),/aria-valuenow="3"/);
+   assert.doesNotMatch(card(actor,target.id,false),/이번 턴 관찰|출혈|체력|role="meter"/);
+   assert.match(card(actor,target.id),/이번 턴 관찰/);
+   assert.doesNotMatch(card(actor,target.id),/role="meter"|체력 3/);
    assert.match(card(actor,target.id),/출혈/);
    assert.doesNotMatch(card(observer,target.id),/role="meter"|출혈|깊은 상처|가벼운 상처/);
    assert.equal(look(observer,target.id).condition,undefined);
@@ -73,15 +75,15 @@ const lbl=C.choices(s,W.id,'big').find(a=>a.type==='attack'&&a.target===M.id)?.l
  const mask=target;mask.faceCover=true;state.aliases={[target.id]:1};actor.team=observer.team='town';target.team='mafia';
  target.hidden=false;target.location=actor.location=observer.location='hall';
  const selfView=C.view(state,target.id);
- assert.equal(ui.shownName(selfView.me,selfView.me),'얼굴을 가린 사람 1');
+ assert.equal(ui.shownName(selfView.me,selfView.me),'얼굴 가림 1');
  assert.doesNotMatch(ui.statusChips(look(target,target.id),selfView.me),/변장|얼굴을 가린/);
  grant(actor,'v1',true);
- assert.match(card(actor,'v1'),/얼굴을 가린 사람 1/);
- assert.match(card(actor,'v1'),/aria-valuenow="3"/);
+ assert.match(card(actor,'v1'),/얼굴 가림 1/);
+ assert.match(card(actor,'v1'),/이번 턴 관찰/);
  assert.equal(look(actor,target.id).hp,undefined);
  assert.doesNotMatch(card(observer,'v1'),/role="meter"/);
  observer.location='chapel';assert.equal(C.view(state,observer.id).strangers.length,0);
  target.hidden=true;target.spotted=[];
  assert.equal(C.view(state,actor.id).strangers.length,0);
- console.log('낮 1·낮 2·밤 1 각각 관찰 성공자만 체력과 상태 표시, 턴 경계에서 해제. 가린 얼굴의 번호로만 조사 결과 표시.');
+ console.log('평소 명단은 접혀 있고 각 턴에 관찰한 사람만 상태를 펼쳐 봄. 다음 턴에는 관찰 결과가 사라짐. 가린 얼굴의 번호로만 조사 결과 표시.');
 }

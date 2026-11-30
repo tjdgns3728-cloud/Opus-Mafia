@@ -7,7 +7,7 @@
    숨은 사실(다른 사람의 진영·직업, 남의 수첩)은 쓰지 않는다. */
 const C=()=>root.NoirTRPG;
 const ATTACK=/공격|쳐들어/;/* 불침번의 기록은 "밤에 ○○이 내 집에 쳐들어왔다"로 적힌다 */
-const known=(p)=>(p.known||[]).filter(k=>!k.teamOnly).map(k=>{const m=/^v([0-9]+)$/.exec(k.about||''),r=m&&p.aliasKnown?.[m[1]];return r?{...k,about:r.id,text:String(k.text).split('변장한 사람 '+m[1]).join(r.name).split('얼굴을 가린 사람 '+m[1]).join(r.name)}:k;});
+const known=(p)=>(p.known||[]).filter(k=>!k.teamOnly).map(k=>{const m=/^v([0-9]+)$/.exec(k.about||''),r=m&&p.aliasKnown?.[m[1]];return r?{...k,about:r.id,text:String(k.text).split('변장한 사람 '+m[1]).join(r.name).split('얼굴을 가린 사람 '+m[1]).join(r.name).split('얼굴 가림 '+m[1]).join(r.name)}:k;});
 // p가 아는 재판 신청: 자기가 낸 것, 공고로 받은 것, 지금 모두 앞에서 열린 재판
 function cases(s,p){return (s.cases||[]).filter(c=>c.by===p.id||(p.knownCases||[]).includes(c.id)||s.trial?.id===c.id);}
 // 신청한 사람들: 처음 낸 사람과 이유를 덧붙여 함께 낸 사람(동의만 한 사람은 넣지 않는다)
@@ -33,7 +33,7 @@ function accuses(s,body,x){const name=C().find(s,x)?.name;if(!name)return false;
   const between=after.slice(0,v.index);if(others.some(n=>new RegExp(esc(n)+'(이|가)\\s').test(between)))continue;return true;}
  return false;}
 // 얼굴을 보지 못했다고 적힌 기록은 그 이름의 사람을 본 기록이 아니다(얼굴을 가린 조직원이 꾸민 경우 등)
-const FACELESS=/누군지(는)?\s?(보지 못|모르|알 수 없)|얼굴을 (천으로 )?가려|얼굴을 가린 사람/;
+const FACELESS=/누군지(는)?\s?(보지 못|모르|알 수 없)|얼굴을 (천으로 )?가려|얼굴을 가린 사람|얼굴 가림/;
 const isNight=k=>/밤/.test(String(k.time||''));
 // 시민 자리가 x를 얼마나 의심하는가. why는 사람이 읽을 까닭
 function suspicion(s,p,x){if(!x||x===p.id)return {score:0,why:[]};const nm=id=>C().find(s,id)?.name||'누군가';let score=0;const why=[];

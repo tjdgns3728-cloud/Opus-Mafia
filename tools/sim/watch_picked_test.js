@@ -56,21 +56,25 @@ const btns=h=>[...h.matchAll(/<button([^>]*data-do="action-group"[^>]*)>([\s\S]*
 {const s=fresh(),w=T.ROOM.watch({state:s}),u=ui(null);const n={watching:true,status:'play',room:'K7QM',watchers:1,view:w};
  let m=u.watchPick(n);ok(m.view?.me?.id===w.order[0].id&&u.watchAll,'처음엔 첫 플레이어의 화면');
  u.watchId=w.order[3].id;m=u.watchPick(n);ok(m.view?.me?.id===w.order[3].id,'고른 플레이어('+w.order[3].name+')의 화면');
- u.now=m;const h=u.play(m.view);ok(/관전 · <b>/.test(u.mast())&&u.mast().includes(w.order[3].name),'위쪽에 "관전 · '+w.order[3].name+'의 화면"');
+ u.now=m;const h=u.play(m.view);ok(u.mast().includes('id="watch-seat"')&&u.mast().includes('selected>'+w.order[3].name+'</option>'),'위쪽에 "관전 · '+w.order[3].name+'의 화면"');
  ok(/id="draft"[^>]*disabled/.test(h),'관전 중에는 말 칸을 쓸 수 없음');
- {const ids=[...new Set([...h.matchAll(/data-do="person"[^>]*data-id="([^"]+)"|data-id="([^"]+)"[^>]*data-do="person"/g)].map(m=>m[1]||m[2]))];const hit=ids.filter(id=>w.views[id]);ok(hit.length===8,'왼쪽 이름 단추 '+ids.length+'개 중 '+hit.length+'개가 그 플레이어의 화면으로 이어짐');}
+ ok(u.watchSeatPicker().match(/<option /g)?.length===8,'시점 선택으로 누구의 화면이든 열 수 있음');
+ ok(h.includes('data-do="roster-toggle"')&&h.includes('aria-expanded="false"'),'현장 명단은 접힌 상태로 시작');
  const plain={watching:false,status:'play',view:C.view(s,s.players[0].id)};ok(u.watchPick(plain)===plain&&u.watchAll===null,'관전이 아닌 방은 그대로');}
-// 5-1. 밤(모두 각자 집)에도 왼쪽 목록에 모든 플레이어가 있어 넘어갈 수 있음(2026-11-28 76JT 확인: 밤엔 '나' 하나만 남았음)
-{const s=fresh(),before=JSON.stringify(s.players);T.ROOM.watch({state:s});ok(JSON.stringify(s.players)===before,'관전 장면을 저장해도 실제 참가자의 목격 수첩은 그대로');}
-{const s=fresh();s.day=1;s.turn=1;C.nextTurn(s);S.nextChapter?.(s);s.stage='plan';const w=T.ROOM.watch({state:s}),u=ui(null);const m=u.watchPick({watching:true,status:'play',room:'K7QM',watchers:1,view:w});u.now=m;const h=u.play(m.view);
- const ids=[...new Set([...h.matchAll(/data-do="person"[^>]*data-id="([^"]+)"|data-id="([^"]+)"[^>]*data-do="person"/g)].map(x=>x[1]||x[2]))].filter(id=>w.views[id]);ok(ids.length===8,'밤 관전: 왼쪽 이름 단추 '+ids.length+'개가 플레이어 화면으로 이어짐');
- const plain=ui(m.view);const ph=plain.play(m.view);const pids=[...new Set([...ph.matchAll(/data-do="person"[^>]*data-id="([^"]+)"|data-id="([^"]+)"[^>]*data-do="person"/g)].map(x=>x[1]||x[2]))];ok(pids.length<8,'판을 하는 사람 화면은 그대로(밤엔 보이는 사람만, '+pids.length+'명)');}
-// 5-2. 왼쪽 목록은 누구를 보든 자리 순서로 고정, 죽은 사람도 제자리(2026-11-28 사용자 "왼쪽에 플레이어 위치가 고정되지 않아서")
-{const s=fresh();const dead=s.players[2];dead.hp=0;dead.deathCause='시험';const w=T.ROOM.watch({state:s}),order=w.order.map(o=>o.id);
- const list=id=>{const u=ui(null);u.watchId=id;const m=u.watchPick({watching:true,status:'play',room:'K7QM',watchers:1,view:w});u.now=m;const h=u.play(m.view);const side=(h.split('<div class="people-list">')[1]||'').split('</div>')[0]||h;return [...side.matchAll(/data-do="person" data-id="([^"]+)"/g)].map(x=>x[1]);};
- const a1=list(order[0]),a2=list(order[5]),a3=list(order[2]);
- ok(a1.join()===order.join()&&a2.join()===order.join(),'누구를 보든 왼쪽 순서가 자리 순서 그대로: '+w.order.map(o=>o.name).join(' '));
- ok(a3.join()===order.join(),'죽은 사람('+dead.name+')도 제자리에 있고, 그 사람을 볼 때도 순서가 같음');}
+// All eight seats stay accessible through the viewpoint control, separately from visible people.
+{const s=fresh(),before=JSON.stringify(s.players);T.ROOM.watch({state:s});ok(JSON.stringify(s.players)===before,'관전으로 참가자의 목격 수첩이 바뀌지 않음');}
+{
+ const s=fresh(), dead=s.players[2];
+ dead.hp=0;dead.deathCause='시험';
+ const w=T.ROOM.watch({state:s});
+ for(const seat of w.order){
+   const u=ui(null);u.watchId=seat.id;u.now=u.watchPick({watching:true,status:'play',room:'K7QM',view:w});
+   const v=u.now.view,plain=ui(v);
+   ok(JSON.stringify(u.herePlayers(v))===JSON.stringify(plain.herePlayers(v)),'관전 명단은 '+seat.name+'이 볼 수 있는 사람만 표시');
+   ok(!u.herePlayers(v).some(p=>p.id===dead.id)&&u.deadCards(v).includes(dead.name),'사망자는 사망자 목록에 표시');
+   ok((u.watchSeatPicker().match(/<option /g)||[]).length===8,'사망한 자리도 관전 시점 메뉴에서 선택 가능');
+ }
+}
 // 6. 시작 화면과 대기실
 {const u=ui(null);ok(/data-do="watch-ai"[^>]*>AI끼리 하는 판 보기</.test(u.home()),'시작 화면에 [AI끼리 하는 판 보기]');
  ok(/data-do="solo"[^>]*>혼자 하기 · AI 자리 채우기</.test(u.home()),'[혼자 하기 · AI 자리 채우기]는 그대로');
