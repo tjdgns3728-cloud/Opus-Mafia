@@ -57,4 +57,11 @@ assert.ok(t.v.story.npcs.every(n=>!Object.hasOwn(n,'mafiaAlly')));
 assert.match(m.card,/mafia-npc[^>]*>도일/);assert.doesNotMatch(t.card,/mafia-npc/);
 const selfText=screen.read(t.v).text.split('■ 내 인물')[1].split('■')[0];
 assert.match(selfText,/시민/);assert.doesNotMatch(selfText,/시민 편/);
+for(const v of [m.v,t.v]){
+ const ui=Object.create(UI.prototype);
+ Object.assign(ui,{now:{view:v},tab:'self',typing:new Map(),sound:{enabled:false}});
+ const card=ui.play(v).split('<aside class="self">')[1].split('<nav>')[0];
+ assert.match(card,/^<div class="self-card">/,'진영색이 이름과 직업을 감싸는 칸까지 번짐');
+ assert.match(card,/class="healthbar resident-hp (healthy|wounded|critical|dead) /);
+}
 console.log('PASS · 대행자 은신 7, 승패와 무승부, 목격 인원·NPC 소속·집 구분에 따른 도주, 시민과 마피아에게 각각 보이는 NPC');
