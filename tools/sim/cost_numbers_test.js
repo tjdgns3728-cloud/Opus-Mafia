@@ -30,10 +30,10 @@ const resolve = (s, plans) => { s.plans = plans; for (const p of s.players) if (
   ok(P.hp === 4, '실제 밤 처리: 숨기 뒤 체력 ' + P.hp + ' (글의 "7 → 4"와 같음)'); }
 // 이미 피곤한 체력 5
 { const s = night(), P = s.players.find(p => p.team === 'town'); P.hp = 5; P.tired = true;
-  ok(/불침번 서기 · 습격해 오면 맞서 겨룸 · 피곤함 계속\(최대 체력 5, 싸움·숨기 판정 -2\)/.test(label(s, P, 'watch')), '피곤할 때 불침번: "피곤함 계속" — ' + label(s, P, 'watch'));
+  ok(!label(s,P,'watch')&&C.validate(s,P.id,{type:'watch'},'big')===C.NIGHT_REST_REASON,'피곤하면 불침번을 선택할 수 없음');
   ok(label(s, P, 'sleep') === '잠자기 · 이 밤이 끝나면 피곤함이 풀려 체력 5 → 10, 최대 체력 10(이 밤에는 아직 피곤함)', '피곤할 때 잠자기: ' + label(s, P, 'sleep'));
   resolve(s, {[P.id]: {type: 'sleep'}});
   ok(P.hp === 10 && !P.tired, '실제 밤 처리: 잠 뒤 체력 ' + P.hp + ', 피곤함 풀림 (글의 "5 → 10"과 같음)'); }
 // 행동 설명(마우스를 올리면 보이는 글)
 { const ui = fs.readFileSync(path.join(dir, '20Interface.js'), 'utf8');
-  ok((ui.match(/다음 날 피곤함\(체력 절반, 최대 체력 5, 싸움·숨기 판정 -2 · 잠을 잔 밤이 끝나면 풀림\)/g) || []).length === 4 && ui.includes('피곤함은 잠을 잔 그 밤이 끝난 뒤 풀립니다.'), '행동 설명: 불침번·숨기·집 밖으로 나가기·남의 집 지키기에 피곤함 숫자, 잠에 풀리는 때'); }/* 2026-11-28 집 밖으로 나가기(사용자: "그것도 동일하게 피곤한 상태가 됩니다")로 3→4 */
+  ok((ui.match(/다음 날 피곤함\(체력 절반, 최대 체력 5, 싸움·숨기 판정 -2 · 잠을 잔 밤이 끝나면 풀림\)/g) || []).length === 4 && ui.includes('피곤함은 잠을 잔 그 밤이 끝난 뒤 풀립니다.'), '행동 설명: 불침번·숨기·내 집 수색하기·남의 집 지키기에 피곤함 숫자, 잠에 풀리는 때'); }/* 2026-11-28 내 집 수색하기(사용자: "그것도 동일하게 피곤한 상태가 됩니다")로 3→4 */
