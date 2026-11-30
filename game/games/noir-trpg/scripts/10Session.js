@@ -268,6 +268,19 @@ const speechContext={
  '자유 대화':'지금은 같은 장소 사람들과 대화할 수 있다.'
 };
 
+// A player's own public conversation in an earlier game. These observations are
+// separate from the defeat notes that the player actually wrote after a loss.
+const pastHallScenes = {
+ '도현':{source:'pistol-question',text:'지난 판에서 네가 권총 주인을 아느냐고 묻자 일곱 명이 모른다고 했다. 그중 한 명은 다른 장소에서 전해 들은 단서도 보탰다.'},
+ '나린':{source:'pistol-answer',text:'지난 판에서 너도 권총 주인을 몰랐다. 너는 모른다고 답하면서 외투에 관한 소식도 전했다. 그 소식은 앞선 답에 없었다.'},
+ '하준':{source:'PJ52-witness-question',text:'지난 판 회관에서 네가 한 사람의 행방을 묻자 다섯 사람이 차례로 보이지 않는다고 답했다. 그 답만으로는 그가 어디로 갔는지 알 수 없었다.'},
+ '유진':{source:'cord-question',text:'지난 판에서 네가 끈을 주운 곳과 시각을 묻자 상대는 전해 들은 장소를 말하고 정확한 시각은 모른다고 했다. 한 답으로 알게 된 것과 여전히 모르는 것이 나뉘었다.'}
+};
+function pastHallScene(p, purpose){
+ if(purpose!=='회관 대화' && !(p.location==='hall' && ['자유 대화','장소 대화'].includes(purpose)))return null;
+ return pastHallScenes[p.name]||null;
+}
+
 function localAddressees(s,speaker,text,ids,options){
  const present=ids.map(id=>C.find(s,id)).filter(q=>q&&q!==speaker&&q.hp>0&&!q.hidden&&C.visible(s,speaker,q));
  const apparent=q=>C.nameFor(s,speaker,q);
@@ -307,10 +320,16 @@ function queueSpeech(r,p,purpose,reply){
    const latest=()=>s.feed.findLast(e=>e.kind==='speech'&&e.to.includes(p.id))?.i??null;
    const before=latest(),{v,scr}=screenFor(s,p.id),heard=v.feed.filter(e=>e.kind==='speech').slice(-5);
    const seen=heard.at(-1)?.i??null;
-   const context=reply?'이전에 네게 한 질문도 있다. '+JSON.stringify({이름:reply.question.name,말:reply.question.text}):speechContext[purpose];
+   const scene=pastHallScene(p,purpose);
+   const context=(scene?'지난 판 네 자리의 공개 대화 기록이다. 이번 판의 단서는 아니다. '+scene.text+' ':'')+
+    (reply?'이전에 네게 한 질문도 있다. '+JSON.stringify({이름:reply.question.name,말:reply.question.text}):speechContext[purpose]);
    const prompt=`${AI_BASE(p)} ${AI_RULES} ${defeatsFor(s,p)} ${context} 지금까지 들은 말을 보고 보탤 말이 있으면 짧게 말한다. 할 말이 없으면 말 칸을 비운다. JSON {"말":"...","질문할 사람":[]} ${ADDRESSEE_FORM}\n최근에 네가 들은 대화:\n${heard.map(e=>e.name+' · '+e.text).join('\n')}\n화면:\n${scr.text}`;
    const limit=stage==='plan'?planLeft(r):phaseLeft(r,({trial:s.cfg.trialSeconds,mafiaTalk:s.cfg.mafiaTalkSeconds,gathering:s.cfg.gatheringSeconds})[stage]);
    const a=await askScreen(r,v,prompt,purpose,limit);
+   if(a && !s.speechMemorySeen?.[p.id]){
+    (s.speechMemorySeen??={})[p.id]=true;
+    r.record?.({event:'speech-memory',id:p.id,day,turn,purpose,notes:(s.defeatSets?.[p.id]||[]).map(d=>d.id),scene:scene?.source||null});
+   }
    if(!available()){record('expired',seen);return;}
    if(latest()!==before){record('changed',seen);continue;}
    if(typeof a?.['말']!=='string'){record('no-answer',seen);return;}
