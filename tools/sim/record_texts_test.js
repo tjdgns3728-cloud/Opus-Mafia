@@ -40,11 +40,24 @@ const to=(s,id,n0=0)=>s.feed.slice(n0).filter(e=>e.to.includes(id));
   const mine=to(s,v.id,n0).filter(e=>e.tag==='내 행동').map(e=>e.text);if(mine.length)line=mine;}
  ok(line&&line.includes('잠을 잤습니다')&&!line.includes('잠'),'습격당한 사람의 밤 행동 줄 "잠을 잤습니다" · '+(line||[]).join(', '));}
 
-// 6. 집을 지키던 사람이 대신 맞서다 진 뒤의 총성은 원래 집 쪽에서
-{let shot=null,owner=null,guard=null;for(let i=0;i<300&&!shot;i++){const s=fresh();toNight(s);const m=s.players.find(p=>p.team==='mafia'),town=s.players.filter(p=>p.team==='town'),[v,g]=town;m.items.pistol=true;m.items.ammo=2;
-  const plans={[m.id]:{type:'attack',target:v.id,weapon:'pistol',nightRaid:true,flee:'stay'},[g.id]:{type:'guardHouse',target:v.id}};for(const p of town)if(!plans[p.id])plans[p.id]={type:'sleep'};s.plans=plans;C.announceClashes(s);s.stage='plan';const n0=s.feed.length;C.resolveBig(s,rng);
-  const e=s.feed.slice(n0).find(x=>/집 쪽에서 총성\./.test(x.text)&&s.events.some(ev=>ev.type==='attack'&&ev.target===g.id));if(e){shot=e.text;owner=v.name;guard=g.name;}}
- ok(shot&&shot.startsWith(owner+'의 집')&&!shot.startsWith(guard+'의 집'),'지키던 사람이 맞서도 총성은 쳐들어간 집 쪽 · '+(shot||'(지키던 사람이 진 판 없음)')+' (집주인 '+owner+', 지킨 사람 '+guard+')');}
+// 지킨 사람이 대신 맞아도, 이웃은 조사에 성공한 뒤에만 습격한 집을 안다.
+{let found=false;for(let i=0;i<300&&!found;i++){
+ const s=fresh();toNight(s);
+ const m=s.players.find(p=>p.team==='mafia'),[v,g,neighbor]=s.players.filter(p=>p.team==='town');
+ m.items.pistol=true;m.items.ammo=2;
+ s.plans=Object.fromEntries(s.players.filter(p=>p.team==='town').map(p=>[p.id,{type:'sleep'}]));
+ s.plans[m.id]={type:'attack',target:v.id,weapon:'pistol',nightRaid:true,flee:'stay'};
+ s.plans[g.id]={type:'guardHouse',target:v.id};
+ C.announceClashes(s);s.stage='plan';const start=s.feed.length;C.resolveBig(s,rng);
+ if(!s.events.some(e=>e.type==='attack'&&e.actor===m.id&&e.target===g.id&&e.weapon==='pistol'))continue;
+ found=true;
+ const heard=to(s,neighbor.id,start).filter(e=>e.tag==='들림');
+ ok(heard.length===1&&heard[0].text==='주택가에서 총성이 들렸습니다.','지킴이가 대신 맞아도 이웃에게는 주택가 총성 한 줄');
+ ok(!neighbor.known.some(k=>k.source==='밤에 들은 소리'),'소리만으로 수첩에 집주인이 적히지 않음');
+ s.day++;s.turn=0;s.stage='plan';neighbor.used={};neighbor.stats.observe=10;
+ const err=C.smallAct(s,neighbor.id,{type:'traceGunshot'},()=>.99);
+ ok(!err&&neighbor.known.some(k=>k.source==='총성 현장 조사'&&k.text.includes(v.name+'의 집')&&!k.about),'관찰 성공 후 원래 습격당한 집이 기록됨');
+ }ok(found,'지킴이가 대신 맞은 습격 재현');}
 
 // 7. 자기 출혈을 막으면 "자기 상처를"
 {const s=day(fresh());s.stage='small';const P=s.players[0];P.bleeding=true;P.hp=6;P.items.bandage=1;const n0=s.feed.length;const err=C.smallAct(s,P.id,{type:'bandage',target:P.id},rng);const t=to(s,P.id,n0).map(e=>e.text).join(' / ');

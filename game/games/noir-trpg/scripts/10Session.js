@@ -149,16 +149,15 @@ async function askScreen(r,v,prompt,purpose,wait=18){
  while(true){
   const options=[];
   if(!opened.has('죽음'))options.push('주민 명단의 [죽음] 탭을 열려면 {"열기":"죽음"}');
-  if(!opened.has('자세한 규칙'))options.push('자세한 규칙을 열려면 {"도움말":"자세한 규칙"}');
   const answer=await ask(r,[prompt,...options].join('\n'),purpose,remaining);
   const first=answer?.['누름']?.[0]?.['버튼'];
-  const tab=first==='죽음'||answer?.['열기']==='죽음'?'죽음':answer?.['도움말']==='자세한 규칙'?'자세한 규칙':null;
+  const tab=first==='죽음'||answer?.['열기']==='죽음'?'죽음':null;
   if(!tab)return answer;
   remaining=Math.floor((until-Date.now())/1000);
   if(opened.has(tab)||r.state!==state||state.epoch!==epoch||state.stage!==stage||remaining<1)return null;
   opened.add(tab);
   const screen=globalThis.NoirScreen;
-  const content=tab==='죽음'?screen.deadRoster(C.view(state,v.me.id)):screen.rulebook(v);
+  const content=screen.deadRoster(C.view(state,v.me.id));
   if(tab==='죽음')r.record?.({event:'ai-open-tab',id:v.me.id,day:state.day,turn:state.turn,stage,tab});
   prompt+='\n'+tab+'\n'+content;
  }

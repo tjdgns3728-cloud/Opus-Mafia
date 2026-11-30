@@ -12,7 +12,7 @@ const t=s.players.find(o=>o.team==='town'),m=s.players.find(o=>o.team==='mafia')
  const v=C.view(s,t.id), screen=NS.read(v);
  const picker=screen.text.split('■ 창 · [이동하기')[1]?.split('■ 창')[0]||'';
  ok(picker.includes('갱도 입구')&&!picker.includes('영입')&&!picker.includes('화약고'),'이동 목록에서 장소 이름만으로 갱도를 구별');
- ok(NS.rulebook(v).includes('갱도가 닫히면 품삯이 끊긴 주민은 마피아에 영입되기 쉽습니다.'),'갱도 규칙은 자세한 규칙에서 열람');
+ ok(!screen.text.includes('자세한 규칙'),'이동 화면에 규칙표 없음');
 }
 {
  s.stage='move';const v=C.view(s,m.id),screen=NS.read(v);

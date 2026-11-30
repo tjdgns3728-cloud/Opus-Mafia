@@ -1,0 +1,55 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const scripts = path.resolve(process.argv[2] || '.', 'game/games/noir-trpg/scripts');
+const engine = { Component: class {}, define() {}, room() {} };
+for (const file of fs.readdirSync(scripts).filter(f => /^\d\d.*\.js$/.test(f) && !f.startsWith('10')).sort()) {
+  new Function('WebEngine', fs.readFileSync(path.join(scripts,file),'utf8'))(engine);
+}
+const C = globalThis.NoirTRPG, screen = globalThis.NoirScreen;
+let seed = 37;
+const rng = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const s = C.create(['유진','이안','도현','하준','수현','서아','나린','시온'].map((name,i)=>({id:'p'+i,name})),rng);
+globalThis.NoirScenarios.start(s,rng);
+const [shooter,owner,neighbor,near,far] = s.players;
+s.turn=2; s.stage='plan'; s.day=1;
+Object.assign(shooter,{location:'home',houseId:owner.id});
+Object.assign(owner,{location:'home',houseId:null});
+Object.assign(neighbor,{location:'home',houseId:null,team:'town',role:'detective'});
+near.location='hall'; far.location='bridge';
+const start=s.feed.length;
+C.noise(s,shooter,'총성.','gun');
+const received=p=>s.feed.slice(start).filter(e=>e.to.includes(p.id) && e.tag==='들림').map(e=>e.text);
+for(const p of [near,neighbor])assert.deepEqual(received(p),['주택가에서 총성이 들렸습니다.']);
+for(const p of [owner,far,shooter])assert.deepEqual(received(p),[]);
+assert.ok(!C.view(s,neighbor.id).gunshotLeads);
+assert.equal(neighbor.known.some(k=>k.source==='밤에 들은 소리'),false);
+const action={type:'traceGunshot'};
+assert.ok(C.validate(s,neighbor.id,action,'small'));
+s.turn=0; s.day=2; s.moveDone=s.epoch;
+assert.ok(C.validate(s,near.id,action,'small'));
+far.location='home'; assert.ok(C.validate(s,far.id,action,'small'));
+near.location='home';
+const v=C.view(s,neighbor.id), scr=screen.read(v);
+assert.ok(v.sceneSmallChoices.some(a=>a.type===action.type));
+assert.match(scr.text,/총성이 난 집 조사/);
+const request=screen.press(v,scr,{'버튼':'살펴보기','고른 것':['총성이 난 집 조사']}).req;
+assert.equal(request.action.type,action.type);
+neighbor.stats.observe=10;
+assert.equal(C.smallAct(s,neighbor.id,request.action,()=>.70),null); // d10 = 8
+const note=neighbor.known.find(k=>k.source==='총성 현장 조사');
+assert.ok(note.text.includes(owner.name+'의 집'));
+assert.equal(note.about,null);
+assert.equal(neighbor.used.small,true);
+assert.ok(!near.known.some(k=>k.source==='총성 현장 조사'));
+near.stats.observe=7;
+assert.equal(C.smallAct(s,near.id,action,()=>.999),null); // 7 + 10
+assert.equal(near.used.small,true);
+assert.ok(!near.known.some(k=>k.source==='총성 현장 조사'));
+near.used.small=false;
+assert.ok(C.smallAct(s,near.id,action,rng));
+assert.equal(near.used.small,false);
+assert.deepEqual(Array.from({length:10},(_,i)=>C.check(neighbor,'observe',()=>(i+.5)/10,{dc:18}).success),[false,false,false,false,false,false,false,true,true,true]);
+console.log('통과 · 가까운 이웃과 회관에는 주택가 총성만 전달, 협곡 다리에는 들리지 않음');
+console.log('통과 · AI 화면에서 고른 조사로 작은 행동 1회 소모, 관찰 10과 주사위 8에서 본인만 집 확인');
+console.log('통과 · 듣지 못한 사람·먼 곳·밤에는 조사 불가, 관찰 7은 최고 눈에도 실패, 같은 소리 재시도 불가');
