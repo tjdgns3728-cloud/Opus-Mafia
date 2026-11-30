@@ -77,6 +77,8 @@ const btns=h=>[...h.matchAll(/<button([^>]*data-do="action-group"[^>]*)>([\s\S]*
    u.render=()=>{};
    u.switchSeat(dead.id);
    ok(u.now.view.me.id===dead.id&&u.now.view.me.hp===0,'클릭한 사망자의 화면과 체력 표시');
+   const left=u.spectatorRows();
+   ok((left.match(/class="roster-status"/g)||[]).length===1&&left.includes('<strong>체력</strong> 0 / ')&&left.includes('<strong>상태</strong> 사망'),'왼쪽에 선택된 사망자의 상태만 펼쳐짐');
    u.switchSeat(s.players[0].id);
    ok(u.now.view.me.id===s.players[0].id,'다른 자리로 다시 전환');
  }

@@ -94,6 +94,9 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
     assert.equal((ui.play(arrival).match(/<figure class="scene-image place-scene/g)||[]).length,1);
     assert.ok(ui.play(arrival).includes('<figure class="scene-image place-scene"><img src="'+photo(samePlace)+'"'));
    assert.ok(ui.play(arrival).includes('<figcaption class="scene-caption">'+place.name+'</figcaption>'));
+   const photoAt=turn=>ui.placePhoto({...arrival,turn},key,place.name);
+   assert.equal(photoAt(0),photoAt(1),'두 낮에 같은 장소의 그림과 밝기가 같음');
+   assert.match(photoAt(2),/class="scene-image place-scene night/);
    const file=fs.readFileSync(path.resolve(dir,'../assets/destinations',key+'.webp'));
    assert.equal(file.toString('ascii',8,12),'WEBP');
    assert.ok(info(samePlace).includes(place.name),key);

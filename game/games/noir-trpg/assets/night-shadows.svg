@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <filter id="shadows" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <!-- The brightness of each pixel sets how much black is laid over it. -->
+    <feColorMatrix type="luminanceToAlpha"/>
+    <feComponentTransfer>
+      <feFuncA type="table" tableValues=".38 .48 .51 .49 .40 .26 .10 0 0"/>
+    </feComponentTransfer>
+    <feComposite in2="SourceGraphic" operator="in"/>
+    <feComposite in2="SourceGraphic" operator="over"/>
+  </filter>
+</svg>

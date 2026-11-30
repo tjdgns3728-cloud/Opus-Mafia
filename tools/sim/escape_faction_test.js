@@ -60,11 +60,13 @@ assert.match(selfText,/시민/);assert.doesNotMatch(selfText,/시민 편/);
 for(const v of [m.v,t.v]){
  const ui=Object.create(UI.prototype);
  Object.assign(ui,{now:{view:v},tab:'self',typing:new Map(),sound:{enabled:false}});
- const card=ui.play(v).split('<aside class="self">')[1].split('<nav>')[0];
+ const page=ui.play(v),card=page.split('<aside class="self">')[1].split('<nav>')[0];
+ const left=page.split('<aside class="people">')[1].split('</aside>')[0];
  assert.match(card,/^<div class="self-card">/,'진영색이 이름과 직업을 감싸는 칸까지 번짐');
  assert.doesNotMatch(card,/self-status-toggle|roster-toggle/);
- assert.ok(card.includes('<strong>체력</strong> '+v.me.hp+' / '));
- assert.ok(card.includes('<strong>상태</strong>'));
+ assert.doesNotMatch(card,/<strong>(체력|상태)<\/strong>|직접 본 전투/);
+ assert.ok(left.includes('<strong>체력</strong> '+v.me.hp+' / '));
+ assert.ok(left.includes('<strong>상태</strong>'));
  const wounded={...v.me,marks:[{kind:'gunshot'}]};
  const written=ui.playerStatus(wounded,wounded);
  assert.match(written,/총상/);assert.doesNotMatch(written,/\[object Object\]/);

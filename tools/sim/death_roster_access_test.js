@@ -96,7 +96,7 @@ async function checkStatusLookup(){
  }}};
  assert.deepEqual(await askRosterTest(room,view,NS.read(view).text,'시험',30),{누름:[]});
  assert.equal(prompts.length,2);
- const own=NS.read(view).text.split('■ 내 인물')[1].split('■')[0];
+ const own=NS.read(view).text.split('■ 주민 명단 · 플레이어')[1].split('■')[0];
  assert.match(own,/체력/);assert.match(own,/상태/);
  assert(prompts[1].includes(NS.statusOf(view,'나')));
  assert(events.some(e=>e.event==='ai-open-status'&&e.available));
