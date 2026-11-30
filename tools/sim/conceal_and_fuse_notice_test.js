@@ -16,23 +16,47 @@ function game(){
  for(const p of s.players)p.location='hall';
  return s;
 }
-for(const team of ['town','mafia'])for(const destination of [null,'clinic']){
+const warning='이동 후 숨기 판정에 실패하면 모습이 드러납니다.';
+for(const team of ['town','mafia']){
  const s=game(), me=s.players.find(p=>p.team===team);
- const v=C.view(s,me.id),scr=screen.read(v),btn=scr.buttons.find(b=>b.win?.type==='group:conceal');
- assert.ok(btn);
- const choose=picks=>screen.press(v,scr,{'버튼':btn.name,'고른 것':picks});
- assert.ok(choose(['숨어서 이동하기']).error);
- const {action,slot}=choose(destination?['숨어서 이동하기','마을 진료소']:['이곳에 숨어 있기']).req;
- assert.equal(action.type,'hide');assert.equal(action.place??null,destination);assert.equal(slot,'small');
- assert.ok(C.smallAct(s,me.id,{type:'hide',place:'hideout'},rng));assert.equal(me.used.small,false);
- assert.equal(C.smallAct(s,me.id,action,()=>0.99),null);assert.equal(me.location,destination||'hall');assert.equal(me.used.small,true);
- assert.ok(C.smallAct(s,me.id,action,rng));
- if(destination)assert.equal(C.visible(s,s.players.find(p=>p!==me),me),false);
+ const v=C.view(s,me.id), scr=screen.read(v), btn=scr.buttons.find(b=>b.win?.type==='group:conceal');
+ assert.ok(btn);assert.doesNotMatch(scr.text,/숨어서 이동하기/);
+ assert.ok(C.smallAct(s,me.id,{type:'hide',place:'clinic'},rng));
+ assert.equal(me.used.small,false);assert.equal(me.location,'hall');
+ const response=screen.press(v,scr,{'버튼':btn.name,'고른 것':['이곳에 숨어 있기']});
+ assert.equal(response.req.slot,'small');
+ assert.equal(C.smallAct(s,me.id,response.req.action,()=>0.99),null);
+ assert.equal(me.used.small,true);assert.equal(me.location,'hall');
+}
+for(const success of [true,false])for(const night of [true,false]){
+ const s=game(),me=s.players.find(p=>p.team===(night?'mafia':'town')),other=s.players.find(p=>p!==me);
+ s.turn=night?2:1;s.moveDone=null;s.stage=night?'plan':'move';other.location='clinic';other.stats.observe=0;
+ me.stats.agility=success?10:0;
+ const v0=C.view(s,me.id);assert.ok(!screen.read(v0).text.includes(warning));
+ me.hidden=true;
+ const v=C.view(s,me.id),scr=screen.read(v);
+ assert.ok(scr.text.includes(warning));
+ const btn=night?scr.buttons.find(b=>b.win?.type==='move'):scr.buttons.find(b=>b.do==='move-choice'&&b.data['data-place']==='clinic');
+ const a=screen.press(v,scr,{'버튼':btn.name,'고른 것':night?['마을 진료소']:['진료소로 이동']}).req.action;
+ const dice=()=>success?0.99:0;
+ if(night)assert.equal(C.smallAct(s,me.id,a,dice),null);
+ else{assert.equal(C.chooseMove(s,me.id,a),null);assert.equal(me.location,'hall');C.applyMoves(s,dice);}
+ assert.equal(me.location,'clinic');assert.equal(me.hidden,success);
+ assert.equal(me.used.small,false);assert.equal(me.used.big,false);
+ assert.equal(C.visible(s,other,me),!success);
+ const seen=C.view(s,other.id).feed.some(e=>e.text.includes('진료소에 들어섭니다.'));
+ assert.equal(seen,!success);
+ assert.equal(C.view(s,me.id).feed.filter(e=>e.roll?.label==='숨기').length,1);
 }
 {
- const s=game(),p=s.players[0];p.stats.agility=0;
- C.smallAct(s,p.id,{type:'hide',place:'clinic'},()=>0);
- assert.equal(p.hidden,false);assert.equal(p.location,'clinic');
+ const s=game(),p=s.players[0],other=s.players[1];p.hidden=true;s.stage='move';s.moveDone=null;
+ p.location='home';p.houseId=p.id;
+ C.chooseMove(s,p.id,{type:'stay'});C.applyMoves(s,()=>{throw Error('머물 때 숨기 판정을 다시 했습니다');});
+ assert.equal(p.hidden,true);assert.equal(p.used.small,false);
+ s.moveDone=null;p.stats.agility=10;
+ C.chooseMove(s,p.id,{type:'move',place:'home',house:other.id});C.applyMoves(s,()=>0.99);
+ assert.equal(p.houseId,other.id);assert.equal(p.hidden,true);
+ assert.equal(C.view(s,p.id).feed.filter(e=>e.roll?.label==='숨기').length,1);
 }
 {
  const s=game(),m=s.players.find(p=>p.role==='godfather'),[witness,seeker,other]=s.players.filter(p=>p.team==='town');
@@ -55,4 +79,4 @@ for(const team of ['town','mafia'])for(const destination of [null,'clinic']){
  assert.equal(notices(other).length,0);
  assert.match(screen.read(C.view(s,m.id)).text,/폭발하지 않습니다/);
 }
-console.log('양 진영의 제자리 숨기·목적지 선택, 이동 성공과 실패, 중복 행동, 폭약 발견자·목격자별 알림과 해제 확인');
+console.log('제자리 숨기, 지도 이동·머물기, 밤 이동, 다른 집 방문, 숨기 성공·실패와 목격 범위, 폭약 알림 확인');

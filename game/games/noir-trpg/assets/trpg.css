@@ -356,6 +356,7 @@ nav button{min-height:40px;font-size:12px}
 .destination-bottom{display:flex;align-items:center;flex:none;gap:8px;border-top:1px solid var(--line);padding-top:6px}
 .destination-details{flex:1;min-width:0}
 .destination-description h3,.destination-description p{margin:0;line-height:1.45;overflow-wrap:anywhere}
+.hidden-move-warning{color:#ff9696;font-weight:700}
 .destination-description h3{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .destination-description p,.destination-houses{margin-top:4px}
 .destination-role b{color:var(--paper,#e3d8be)}
