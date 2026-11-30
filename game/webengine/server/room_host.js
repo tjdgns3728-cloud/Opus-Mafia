@@ -12,6 +12,33 @@ const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";      // no I, O, 0, 1: a code is read aloud and typed
 const HEADLESS = ["phase", "actors", "knowledge", "timer", "state", "korean", "cond", "match", "ai"];   // engine modules a room's rules use (no screen, no sound; ai asks through this host, never from a page)
 
+// Record the installed game (including local edits) even when it was copied without Git.
+function installedGameVersion(projectDir, release) {
+  if (!release) return null;
+  const hash = crypto.createHash("sha256");
+  function addFile(file, label) {
+    let bytes = fs.readFileSync(file);
+    if (/\.(js|json|css|svg|html|md|txt)$/i.test(file)) {
+      bytes = Buffer.from(bytes.toString("utf8").replace(/\r\n/g, "\n"));
+    }
+    hash.update(label + "\0" + bytes.length + "\0").update(bytes);
+  }
+  function addDirectory(dir, label) {
+    if (!fs.existsSync(dir)) return;
+    for (const name of fs.readdirSync(dir).sort()) {
+      if (name.startsWith(".")) continue;
+      const file = path.join(dir, name), entry = fs.lstatSync(file);
+      if (entry.isDirectory()) addDirectory(file, label + "/" + name);
+      else if (entry.isFile()) addFile(file, label + "/" + name);
+    }
+  }
+  addFile(path.join(projectDir, "project.json"), "project.json");
+  for (const dir of ["scripts", "scenes", "assets"]) addDirectory(path.join(projectDir, dir), dir);
+  addFile(__filename, "server/room_host.js");
+  addDirectory(path.join(__dirname, "..", "runtime"), "runtime");
+  return release + "+" + hash.digest("hex").slice(0, 12);
+}
+
 function loadEngine(runtimeDir) {
   for (const f of fs.readdirSync(runtimeDir).filter(f => f.endsWith(".js")).sort((a, b) => a === "core.js" ? -1 : b === "core.js" ? 1 : a.localeCompare(b)))
     require(path.join(runtimeDir, f));
@@ -203,7 +230,7 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
 
     // What the game's rules get. Everything that reaches a screen goes through view() and tell()/chat.
     R.api = {
-      code, seed, engine, state: {},
+      code, seed, engine, state: {}, gameVersion: O.gameVersion || null,
       data,                                                       // data("data/x.json") → the game's own data file, or null
       seats: () => R.seats.map(seatInfo),                          // {id, name, host, on, bot} — bot: a seat the computer plays
       seat: id => { const s = R.seats.find(x => x.id === id); return s ? seatInfo(s) : null; },
@@ -568,11 +595,12 @@ if (require.main === module) {
   const opt = (name, fallback) => { const i = args.indexOf("--" + name); return i > 0 && args[i + 1] !== undefined ? Number(args[i + 1]) : fallback; };
   const say = o => process.stdout.write(JSON.stringify(o) + "\n");
   const log = msg => say({log: msg});
-  let rules = null, name = "게임";
+  let rules = null, name = "게임", project = {};
   const errors = [];
   try {
     const W = loadEngine(path.join(__dirname, "..", "runtime"));
-    try { name = JSON.parse(fs.readFileSync(path.join(proj, "project.json"), "utf8").replace(/^﻿/, "")).name || name; } catch {}
+    try { project = JSON.parse(fs.readFileSync(path.join(proj, "project.json"), "utf8").replace(/^﻿/, "")); name = project.name || name; } catch {}
+    const gameVersion = installedGameVersion(proj, project.version);
     const sdir = path.join(proj, "scripts");
     if (fs.existsSync(sdir)) for (const f of fs.readdirSync(sdir).filter(f => f.endsWith(".js")).sort()) {
       try { new Function("WebEngine", fs.readFileSync(path.join(sdir, f), "utf8"))(W); }
@@ -591,12 +619,12 @@ if (require.main === module) {
       say({ai: {id, ...req}});
     });
     const limitCalls = opt("limitcalls", null);
-    const host = createHost({WebEngine: W, rules, data, log, opts: {name, timeScale: opt("timescale", 1), seed: opt("seed", null), hold: opt("hold", 10), away: opt("away", 4), lobbyGrace: opt("lobbygrace", 20),
+    const host = createHost({WebEngine: W, rules, data, log, opts: {name, gameVersion, timeScale: opt("timescale", 1), seed: opt("seed", null), hold: opt("hold", 10), away: opt("away", 4), lobbyGrace: opt("lobbygrace", 20),
       replayRoot: word("records", "0") === "1" ? path.join(__dirname, "..", "logs", "replays", path.basename(proj)) : null,
       emptyClose: opt("emptyclose", 300), aiMode: ["on", "fake", "fail"].includes(word("ai", "off")) ? word("ai", "off") : "off", aiSend, aiLog: row => say({aiLog: row}),
       limitCalls: Number.isFinite(limitCalls) && limitCalls >= 0 ? limitCalls : null, record: word("records", "0") === "1" ? line => { say({record: line}); return true; } : null}});
     process.on("unhandledRejection", err => log(`규칙의 기다리던 일에서 오류 — ${err && err.message || err}`));      // a game's broken async code must not end every room
-    say({ready: true, rules: !!rules, errors, game: name, min: host.min, max: host.max});
+    say({ready: true, rules: !!rules, errors, game: name, gameVersion, min: host.min, max: host.max});
     let buf = "";
     process.stdin.setEncoding("utf8");
     process.stdin.on("data", chunk => {
