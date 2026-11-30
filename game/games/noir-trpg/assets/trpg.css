@@ -263,6 +263,10 @@ button.term-npc:focus-visible,button.term-item:focus-visible,button.term-clue:fo
 .center:has(>.trial-banner):has(.actions .night-move){grid-template-rows:minmax(38px,auto) 24px 55px auto 40px minmax(90px,1fr) 26px 45px auto}
 .scene-caption{padding:3px 10px;font-size:13px}
 .story-split{contain:size;grid-template-rows:minmax(0,3fr) minmax(0,1fr)}
+.reading-tools .period-nav{display:inline-flex;align-items:center;gap:2px;color:#e4d7bb;white-space:nowrap}
+.reading-tools .period-nav strong{min-width:7ch;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.reading-tools .period-nav button{min-width:32px;min-height:32px;padding:2px 5px;font-size:16px;line-height:1}
+.reading-tools .period-nav button:disabled{opacity:.35}
 aside{height:auto;max-height:none;overflow:visible}
 .people{overflow:visible}
 .choice-row button,.night-move button,.combat-choice button,.proposal button{min-height:44px;font-size:13px;padding:8px 10px}
