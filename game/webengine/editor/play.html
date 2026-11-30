@@ -39,7 +39,10 @@ function showError(e) {
     const proj = await get("/api/files" + (pq ? "?" + pq : ""));
     if (proj.error) throw new Error(proj.error);
     document.title = proj.meta.name || "게임";
-    for (const f of proj.files.filter(f => f.kind === "script")) await load(`/project/${f.path}?${pq}&v=${Date.now()}`);
+    const replayPrefix = "assets/replay-client/";
+    const archivedClient = (Q.has("replay") || Q.has("replays")) && proj.files.some(f => f.path.startsWith(replayPrefix + "scripts/") && f.path.endsWith(".js"));
+    const scripts = proj.files.filter(f => archivedClient ? f.path.startsWith(replayPrefix + "scripts/") && f.path.endsWith(".js") : f.kind === "script");
+    for (const f of scripts) await load(`/project/${f.path}?${pq}&v=${Date.now()}`);
     const scenes = {};
     for (const f of proj.files.filter(f => f.kind === "scene")) scenes[f.path.slice(7, -5)] = (await get(`/api/file?path=${encodeURIComponent(f.path)}${pq ? "&" + pq : ""}`)).content;
     const prefabs = {};
@@ -49,7 +52,7 @@ function showError(e) {
     const engine = window.engine = new WebEngine.Engine({stage: document.getElementById("box"), width: s.width || 960, height: s.height || 540, fit: s.fit, params: Object.fromEntries(Q),
       ai: {token: "__TOKEN__"},
       seed: Q.has("seed") ? +Q.get("seed") : Date.now() % 1e9, scenes, prefabs, project: proj.meta, assetBase: "/project/assets/", assetQuery: pq ? "?" + pq : ""});
-    for (const f of proj.files.filter(f => f.kind === "asset" && f.path.endsWith(".css")))      // project style sheets
+    for (const f of proj.files.filter(f => f.kind === "asset" && f.path.endsWith(".css") && f.path.startsWith(replayPrefix) === archivedClient))      // project style sheets
       engine.render.css(f.path, await (await fetch(`/project/${f.path}${pq ? "?" + pq : ""}`)).text());
     if (s.background) document.body.style.background = s.background;
     engine.bus.on("error", showError);

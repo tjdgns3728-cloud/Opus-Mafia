@@ -235,7 +235,6 @@ button.term-npc:focus-visible,button.term-item:focus-visible,button.term-clue:fo
 @media(max-width:800px){.story-split{grid-template-columns:1fr;grid-template-rows:minmax(0,3fr) minmax(0,2fr)}}
 /* 2026-11-24 사용자: 갱도가 무너지면 지금 그림을 어둡게 하고 입구 막힘 표시 */
 .scene-image.mine-blocked{position:relative}
-.scene-image.mine-blocked::before,.destination-photo.mine-blocked::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#000b,#000d);z-index:1}
 .scene-image.mine-blocked::after,.destination-photo.mine-blocked::after{content:"입구 막힘";position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);padding:6px 16px;border:2px solid #b98a4e;color:#f0d6a6;background:#1b120ccc;font-weight:700;letter-spacing:.25em;font-size:20px;z-index:2}
 .scene-image.mine-blocked .scene-caption,.destination-photo.mine-blocked figcaption{z-index:3}
 /* 2026-11-24 다시 설계 1단계: 지금 상태 한 줄(장소 이름 아래 한 줄을 다 씀) */
@@ -443,7 +442,7 @@ nav button{min-height:40px;font-size:12px}
  background:url('/project/assets/places.png') 100% 100% / 300% 200% no-repeat}
 .place-scene>img,.destination-photo>img{filter:saturate(1.6) brightness(1.27)}
 .place-scene.night>img,.destination-photo.night>img{filter:saturate(1.35) brightness(1.10)}
-.place-scene.night>.house-interior{filter:brightness(.87)}
+.place-scene.night>.house-interior,.destination-photo.night>.house-interior{filter:brightness(.87)}
 @media(max-width:800px){
  #noir.replay-mode .replay-bar{height:112px;min-height:112px;flex-basis:112px;display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:repeat(3,30px);align-content:center;justify-content:start;gap:3px 7px;padding:3px 8px}
  .replay-bar>nav{grid-column:1 / 3;grid-row:2}

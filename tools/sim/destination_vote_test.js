@@ -88,7 +88,8 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
  for(const [key,place] of Object.entries(C.places).filter(([,p])=>!p.secret)){
    await click(key==='home'?'move-home':'move-choice',{place:key==='hall'?'':key});
    assert.equal(photo(samePlace),photoPath(key));
-   const arrival={...samePlace,me:{...samePlace.me,location:key},locationName:place.name};
+   if(key==='home')await click('pick-house',{house:other.id});
+   const arrival={...samePlace,me:{...samePlace.me,location:key,houseId:key==='home'?other.id:null},locationName:place.name};
    assert.ok(ui.play(arrival).includes('<figure class="scene-image place-scene"><img src="'+photo(samePlace)+'"'));
    assert.ok(ui.play(arrival).includes('<figcaption class="scene-caption">'+place.name+'</figcaption>'));
    const file=fs.readFileSync(path.resolve(dir,'../assets/destinations',key+'.webp'));
@@ -97,11 +98,28 @@ const click=(action,fields={})=>ui.click({target:{closest:()=>({dataset:{do:acti
    assert.match(info(samePlace),/<p>[^<]+<\/p>/);
  }
  await click('move-choice',{place:'office'});
+ const own={...samePlace,myHouse:me.id,locationName:me.name+'의 집',me:{...me,location:'home',houseId:me.id}};
+ for(const preview of [false,true]){
+   assert.match(ui.placePhoto(own,'home','내 집',preview),/house-interior/);
+   assert.doesNotMatch(ui.placePhoto(own,'home','주택가',preview,null),/house-interior/);
+ }
+ await click('move-home',{place:'home'});await click('pick-house',{house:me.id});
+ assert.match(ui.moveDeck(samePlace),/house-interior/);
+ const alley={...own,me:{...own.me,alley:'out'}};
+ assert.equal(ui.currentPlaceName(alley),'주택가 골목');
+ assert.doesNotMatch(ui.placePhoto(alley,'home','주택가 골목'),/house-interior/);
+ await click('move-choice',{place:'office'});
+ s.scenario.exploded=true;
+ assert.equal(C.view(s,me.id).mineBlocked,true);
+ s.scenario.continuation.minerRescue={by:me.id,epoch:s.epoch,stage:'rescued'};
+ assert.equal(C.view(s,me.id).mineBlocked,false);
+ s.scenario.exploded=false;
+ delete s.scenario.continuation.minerRescue;
  const nightMine={...samePlace,turn:2,mineBlocked:true,me:{...me,location:'warehouse'}};
  for(const preview of [false,true]){
    const mine=ui.placePhoto(nightMine,'warehouse','갱도 입구',preview);
    assert.match(mine,/night mine-blocked/);
-   assert.ok(mine.includes(photoPath('warehouse')));
+   assert.ok(mine.includes('/project/assets/mine-blocked.jpg'));
    const hideout=ui.placePhoto(nightMine,'hideout','본거지',preview);
    assert.match(hideout,/hideout\.png/);
    assert.doesNotMatch(hideout,/mine-blocked/);

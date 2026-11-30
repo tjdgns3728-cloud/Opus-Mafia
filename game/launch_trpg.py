@@ -55,7 +55,7 @@ def main():
             raise SystemExit('GPT 구독 로그인 상태를 확인하지 못했습니다. Codex 앱의 로그인을 확인해 주세요.')
         if auth.returncode or 'Logged in using ChatGPT' not in auth.stdout + auth.stderr:
             raise SystemExit('ChatGPT 구독 로그인이 필요합니다. 터미널에서 codex login을 실행해 주세요.')
-        print('AI 연결: ChatGPT 구독 · GPT-6 Luna', flush=True)
+        print('AI 연결: ' + json.loads((ROOT / 'webengine' / 'ai.json').read_text(encoding='utf-8-sig'))['roles']['실행'], flush=True)
     existing = probe()
     if existing:
         if existing != args.game:

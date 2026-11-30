@@ -98,6 +98,17 @@ async function checkStatusLookup(){
  assert.equal(prompts.length,2);assert.match(prompts[1],/내 상태/);
  assert(events.some(e=>e.event==='ai-open-status'&&e.available));
 }
+{
+ const scenario=structuredClone(s),npc=scenario.scenario.continuation.npcs.doyle;
+ npc.hp=0;npc.deathReported=false;npc.location='warehouse';
+ scenario.players.find(p=>p.id===bystander.id).location='hall';
+ const view=C.view(scenario,bystander.id),u=Object.create(UI.prototype);
+ assert(u.deadNpcs(view).includes(npc.name));
+ assert(!u.localNpcs(view).some(n=>n.id===npc.id));
+ const archived={story:{cast:[{name:npc.name,dead:false}]}};
+ u.replay={};u.watchAll={views:{local:archived,witness:{story:{cast:[{name:npc.name,dead:true}]}}}};
+ assert(u.deadNpcs(archived).includes(npc.name));
+}
 (async()=>{await checkInteraction(false);await checkInteraction(true);await checkStatusLookup();
  console.log('명단을 건너뛰면 AI 입력에 명단 0회. 사망자 탭을 누르면 다음 입력에 명단 1회, 누른 자리 기록 1회.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
