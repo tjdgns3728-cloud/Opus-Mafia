@@ -188,6 +188,34 @@ class UI extends WebEngine.Component{
    return npcs;
  }
  statusKey(type,id){return [this.now?.room,this.now?.view?.me.id,type,id].join('/');}
+ statusPanel(html){return `<div class="roster-reveal"><div class="roster-status">${html}</div></div>`;}
+ toggleRosterStatus(button){
+   const toggles=()=>[...this.root.querySelectorAll('[data-do="roster-toggle"]')];
+   const keyFor=el=>this.statusKey(el.dataset.type,el.dataset.id);
+   const previous=new Map();
+   for(const el of toggles()){
+     const panel=el.nextElementSibling;
+     if(panel?.matches('.roster-reveal'))previous.set(keyFor(el),{height:panel.getBoundingClientRect().height,panel});
+   }
+   const key=keyFor(button);
+   this.statusOpen=this.statusOpen===key?null:key;
+   this.render();
+   const motion=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+   for(const el of toggles()){
+     const id=keyFor(el),before=previous.get(id);
+     if(id===key)el.focus({preventScroll:true});
+     if(!motion)continue;
+     const open=el.getAttribute('aria-expanded')==='true';
+     const panel=open?el.nextElementSibling:before?.panel;
+     if(!panel?.matches('.roster-reveal'))continue;
+     if(!open){panel.inert=true;el.after(panel);}
+     for(const animation of panel.getAnimations())animation.cancel();
+     const start=before?.height||0,end=open?panel.getBoundingClientRect().height:0;
+     if(start===end){if(!open)panel.remove();continue;}
+     const animation=panel.animate([{height:start+'px'},{height:end+'px'}],{duration:220,easing:'ease-in-out'});
+     if(!open)animation.onfinish=()=>panel.remove();
+   }
+ }
  statusLine(title,text){
    const tones={'출혈':'bleed','피곤함':'tired','가벼운 상처':'wound','깊은 상처':'wound','쓰러짐':'hurt','숨음':'hidden','붙들림':'jailed'};
    const content=String(text||'').split(' · ').map(word=>tones[word]?`<span class="st st-${tones[word]}">${E(word)}</span>`:E(word)).join(' · ');
@@ -201,7 +229,7 @@ class UI extends WebEngine.Component{
  npcCards(v){
    return this.localNpcs(v).map(n=>{
      const open=this.statusOpen===this.statusKey('npc',n.id);
-     return `<div class="roster-entry"><button class="person npc-card in-sight" data-do="roster-toggle" data-type="npc" data-id="${E(n.id)}" aria-expanded="${open}"><span class="person-body"><span class="person-heading">${this.npcName(n.name,n.mafiaAlly)}</span></span></button>${open?`<div class="roster-status">${this.npcStatus(n)}${portraitSrc(n.name)?`<button data-do="term" data-term="${E(n.name)}" data-kind="npc">인물 설명</button>`:''}</div>`:''}</div>`;
+     return `<div class="roster-entry"><button class="person npc-card in-sight" data-do="roster-toggle" data-type="npc" data-id="${E(n.id)}" aria-expanded="${open}"><span class="person-body"><span class="person-heading">${this.npcName(n.name,n.mafiaAlly)}</span></span></button>${open?this.statusPanel(this.npcStatus(n)+(portraitSrc(n.name)?`<button data-do="term" data-term="${E(n.name)}" data-kind="npc">인물 설명</button>`:'')):''}</div>`;
    }).join('')||'<p class="people-empty">이 장소에 NPC가 없습니다.</p>';
  }
  /* 왼쪽 목록(2026-11-19 사용자 "아예 왼쪽 플레이어 시스템을 뜯어 고쳐야겠네요"): 플레이어는 지금 이 장소에 보이는 사람만(숨은 사람은 안 보이고, 변장한 사람은 "변장한 사람 n"으로 체력은 늘 가득), 쓰러진 사람은 남고, 죽은 사람은 죽음 목록에 */
@@ -252,19 +280,35 @@ class UI extends WebEngine.Component{
  healthClass(p,me){const vitals=this.vitalsVisible(p,me);return this.confirmedDead(p)?'dead':vitals&&p.condition==='깊은 상처'?'critical':vitals&&p.condition==='가벼운 상처'?'wounded':'healthy';}
  selfStatus(v,p){
    const open=this.statusOpen===this.statusKey('self',v.me.id);
-   return `<button class="self-status-toggle" data-do="roster-toggle" data-type="self" data-id="${E(v.me.id)}" aria-expanded="${open}">내 상태</button>${open?`<div class="roster-status">${this.playerStatus(p,v.me)}</div>`:''}`;
+   return `<button class="self-status-toggle" data-do="roster-toggle" data-type="self" data-id="${E(v.me.id)}" aria-expanded="${open}">내 상태</button>${open?this.statusPanel(this.playerStatus(p,v.me)):''}`;
+ }
+ observedBody(p){
+   const states=[p.condition||'활동 가능',p.bleeding&&'출혈',p.maxHp===5&&'피곤함',p.hiddenKnown&&'숨음',p.jailed&&'붙들림',...(p.marks||[])].filter(Boolean);
+   if(states.length>1&&states[0]==='활동 가능')states.shift();
+   return `<div class="observed-body"><strong>이번 턴 관찰</strong><dl><dt>체력</dt><dd>${E(p.hp)} / ${E(p.maxHp)}</dd><dt>상태</dt><dd>${E([...new Set(states)].join(' · '))}</dd></dl></div>`;
+ }
+ observationResult(e){
+   const v=this.now?.view;
+   if(!v||e.kind!=='check'||e.epoch!==v.epoch)return '';
+   const oldNotice='이번 턴에는 인물 정보에서 체력과 상태를 볼 수 있습니다.';
+   if(e.observedBody)return this.observedBody(e.observedBody);
+   if(!e.text?.includes(oldNotice))return '';
+   const observed=[...v.people,...(v.strangers||[])].filter(p=>p.observed===true&&Number.isFinite(p.hp)&&Number.isFinite(p.maxHp));
+   const matches=observed.filter(p=>['을','를'].some(j=>e.text.startsWith(this.shownName(p,v.me)+j+' 조사했습니다. '+oldNotice)));
+   return matches.length===1?this.observedBody(matches[0]):'';
  }
  playerStatus(p,me){
    const v=this.now?.view,mine=p.id===me.id,parts=[];
-   if(mine||this.vitalsVisible(p,me)){
-     const body=mine?me:p;
+   if(!mine&&this.vitalsVisible(p,me))parts.push(this.observedBody(p));
+   if(mine){
+     const body=me;
      const condition=body.downed?'쓰러짐':this.confirmedDead(body)?'사망':body.condition||p.condition||'';
      const states=[condition,body.bleeding?'출혈':'',(body.tired||body.maxHp===5)?'피곤함':'',...(body.marks||[])];
      if(mine&&me.hidden)states.push('숨음');
      if(mine&&v&&me.jailEpoch===v.epoch)states.push('붙들림');
      if(mine&&me.disguise&&!me.disguise.broken&&me.disguise.epoch===v?.epoch)states.push('변장 중');
      const unique=[...new Set(states.filter(t=>t&&t!=='활동 가능'))];
-     parts.push(this.statusLine(mine?'내 상태':'이번 턴 관찰',unique.join(' · ')||'활동 가능'));
+     parts.push(this.statusLine('내 상태',unique.join(' · ')||'활동 가능'));
      if(mine&&me.tired)parts.push(this.statusLine('피곤함','싸움·숨기 판정 −2. 밤에 자면 풀립니다.'));
      if(mine&&me.bleeding)parts.push(this.statusLine('출혈','턴이 끝날 때 체력이 줄어듭니다. 지혈하면 멎습니다.'));
      if(mine&&v)parts.push(this.myActs(v));
@@ -281,7 +325,7 @@ class UI extends WebEngine.Component{
  }
  personCard(p,me){
    const open=this.statusOpen===this.statusKey('player',p.id),mine=p.id===me.id;
-   return `<div class="roster-entry"><button class="person ${this.teamLook(p,me)} ${mine?'is-self':''} in-sight" data-do="roster-toggle" data-type="player" data-id="${E(p.id)}" aria-expanded="${open}"><span class="person-body"><span class="person-heading"><b class="player-label">${E(this.shownName(p,me))}${mine?' · 나':''}</b>${!mine?this.roleTag(p,me):''}</span></span></button>${open?`<div class="roster-status">${this.playerStatus(p,me)}<button data-do="person" data-id="${E(p.id)}">인물 정보</button></div>`:''}</div>`;
+   return `<div class="roster-entry"><button class="person ${this.teamLook(p,me)} ${mine?'is-self':''} in-sight" data-do="roster-toggle" data-type="player" data-id="${E(p.id)}" aria-expanded="${open}"><span class="person-body"><span class="person-heading"><b class="player-label">${E(this.shownName(p,me))}${mine?' · 나':''}</b>${!mine?this.roleTag(p,me):''}</span></span></button>${open?this.statusPanel(this.playerStatus(p,me)):''}</div>`;
  }
  /* 2026-11-25: 묶인 장면 행동의 대상 칸 이름(NPC·사람·물건·집) */scenePickName(key,x,opts,v){const o=opts.find(a=>a[key]===x),lab=String(o?.label||x);if(key==='npc')return v.story?.npcs?.find(n=>n.id===x)?.name||lab.replace(/(에게)? ?(묻기|끌어들이기|협박하기|지혈|치료|곁에서 지키기|진료소로 부축|협박 쪽지 전달)$/,'').replace(/(을|를)$/,'').trim()||lab;if(key==='target')return v.strangers?.find(p=>p.id===x)?.name||v.aliases?.[x]||v.people.find(p=>p.id===x)?.displayName||v.people.find(p=>p.id===x)?.name||lab;if(key==='house')return x===v.me.id?'내 집':(v.people.find(p=>p.id===x)?.displayName||v.people.find(p=>p.id===x)?.name||lab)+'의 집';if(key==='artifact')return v.story?.artifacts?.find(a=>a.id===x)?.title||lab;if(key==='item')return lab.replace(/ 사기( · |$)/,'$1');return lab;}
  actionName(type){return ({traceGunshot:'총성이 난 집 조사',photograph:'사진 찍기',publish:'신문 만들기',scene:'현장에서 행동하기',buy:'물건 구매하기',evidence:'현장 수색',move:'이동하기',attack:'공격하기',give:'아이템 주기',investigate:'조사하기',observe:'주변 보기',hide:'숨기',unhide:'모습 드러내기',bandage:'지혈하기',heal:'치료하기',nurseCare:'간호사에게 치료받기',revive:'살리기',disguise:'변장하기',cover:'얼굴 가리기',uncover:'가리개 벗기',seize:'붙잡아 고발하기',guardPlayer:'곁에서 지키기',guardHouse:'남의 집 지키기',track:'추적하기',sleep:'잠자기',watch:'불침번 서기',shelter:'집 안에 숨기',searchOwnHouse:'내 집 수색하기'/* 2026-11-28 */,jail:'구금하기',recruit:'영입 제안',persuade:'협조 요청하기',wait:'기다리기',share:'증언하기',tamper:'흔적 손보기'})[type]||type;}
@@ -310,7 +354,7 @@ class UI extends WebEngine.Component{
  personInfo(v){const p=[...v.people,...(v.strangers||[])].find(p=>p.id===this.selected),ghost=!!v.watchable&&!(p&&v.watchOnly==='mafia'&&p.team!=='mafia');if(!p)return `<div class="person-detail muted"></div>`;if(ghost&&p.id!==v.me.id){const w=v.watch?.id===p.id?v.watch:null;return `<div class="person-detail watch"><h3><span class="player-label">${E(this.shownName(p,v.me))}</span>이 보고 있는 장면${w?' · '+E(w.locationName):''}</h3>${w?(w.feed.length?w.feed.map(e=>`<article class="line ${e.kind==='speech'?'speech':'story'}"><small>${E(e.time||'')}</small><p>${e.kind==='speech'?'<b>'+E(e.name||'')+':</b> ':''}${this.richText(e.text)}</p></article>`).join(''):'<p class="muted">아직 본 장면이 없습니다.</p>'):'<p class="muted">장면을 불러오는 중입니다.</p>'}<button class="person-back" data-do="feed-tab" data-tab="story">이야기로 돌아가기</button></div>`;}const g=v.me.guesses[p.id]||{};
  const vitals=[p.team==='mafia'&&v.me.team==='mafia'&&p.id!==v.me.id?'같은 편':'',p.id===v.me.id?'나':''].filter(Boolean).join(' · ');
  return `<div class="person-detail ${this.teamLook(p,v.me)}"><h3><span class="player-label">${E(this.shownName(p,v.me))}</span>에 대해 아는 것</h3>${vitals?`<p class="person-vitals">${E(vitals)}</p>`:''}<p class="known-location">위치: ${p.location?E(C.places[p.location]?.name):p.lastSeen?E(C.places[p.lastSeen.place]?.name):'아직 확인하지 못함'}${!p.location&&p.lastSeen?`<small>마지막 목격 · ${E(p.lastSeen.time)}<br>현재도 그곳에 있는지는 확인되지 않았습니다.</small>`:''}</p>${p.role?`<p>확인 가능한 직업: ${C.roles[p.role].name}</p>`:''}<label>예상 직업<select id="guess-role"><option value="unknown">모름</option>${Object.entries(C.roles).filter(([id])=>!v.composition||v.composition.some(g=>g.roles.some(x=>x.role===id))).map(([id,r])=>`<option value="${id}" ${g.role===id?'selected':''}>${r.name}</option>`).join('')}</select></label><label>예상 진영<select id="guess-team"><option value="unknown">모름</option><option value="town" ${g.team==='town'?'selected':''}>시민</option><option value="mafia" ${g.team==='mafia'?'selected':''}>마피아</option></select></label><small>내 추측이며 다른 사람에게 공개되지 않습니다.</small><div class="facts">${v.me.known.filter(k=>k.about===p.id).slice(-8).reverse().map(k=>`<article><small>${E(k.time)} · ${E(k.source)} · ${k.kind==='claim'?'주장':'확인 기록'}</small><p>${this.richText(k.text)}</p>${v.me.hp>0&&!(v.turn===2&&v.me.team==='town')?`<button data-do="share" data-id="${k.id}">기록 ${v.me.known.indexOf(k)+1} 대화로 전하기</button>`:''}</article>`).join('')||'<p>확인한 사실이 없습니다.</p>'}</div>${p.will&&!this.live(p)&&!p.downed?`<button data-do="will" data-id="${p.id}">유언 읽기</button>`:''}<button class="person-back" data-do="feed-tab" data-tab="story">이야기로 돌아가기</button></div>`;}
- storyText(e){return this.dialogue(this.storyTextRaw(e));}
+ storyText(e){const text=this.storyTextRaw(e);return this.dialogue(e.kind==='check'?text.replace(' 이번 턴에는 인물 정보에서 체력과 상태를 볼 수 있습니다.',''):text);}
  storyTextRaw(e){
  const scenes={
  hall:'긴 의자 사이의 통로가 연단으로 이어집니다.',
@@ -372,7 +416,7 @@ class UI extends WebEngine.Component{
  updateStory(){if(this.composing)return;const cb=this.el('chat-scroll');if(cb&&this.now?.view){const ce=this.chatStick!==false;cb.innerHTML=this.chatHtml(this.now.view);if(ce)cb.scrollTop=cb.scrollHeight;}if(this.feedTab==='person')return;const box=this.el('story-scroll');if(!box||!this.now?.view)return;const top=box.scrollTop,end=this.storyStick!==false;box.innerHTML=this.feedHtml(this.now.view);box.scrollTop=end?box.scrollHeight:top;}
  line(e,history=false){const t=this.typing.get(e.i),complete=history||!t||t.n>=t.chars.length,text=history?(e.kind==='speech'?this.speechText(e):this.storyText(e)):t?t.chars.slice(0,t.n).join(''):this.storyText(e);const where=e.place?` · ${C.places[e.place]?.name||''}`:'';
  if(e.kind==='speech')return `<div class="speech ${e.dead?'dead-chat':''}"><small>${E(e.time+where)}</small><p><span class="speaker ${this.isNpcSpeech(e)?'said-npc':'said-player'}">${this.now?.view?.people?.some(p=>p.id===e.who)?this.personName(e.name,e.who):this.richText(String(e.name||'').replace(/ · NPC$/,''))}${e.dead?' · 사망자':''}:</span> ${this.richText(text)}</p></div>`;
- return `<article class="line ${e.kind==='ending'?'ending-entry':E(e.kind)} ${!complete?'is-typing':''}" data-story-id="${e.i}"><small>${E(e.time+where)}</small><p>${(()=>{const tg=e.tag||({trial:'재판',notice:'알림',check:'결과',death:'사망',ending:'결말',environment:'상황',combat:'싸움'})[e.kind];return tg?`<b class="tag">[${E(tg)}]</b>`:'';})()}<span class="typed-text" data-type-id="${e.i}">${this.richText(text,this.storyText(e))}</span></p><span class="typing-caption" ${complete?'hidden':''}></span><div class="after-story" ${complete?'':'hidden'}>${e.noteGuide?'<p class="note-guide">방금 본 장면이 내 단서에 남았습니다. 재판을 신청할 때 근거로 고를 수 있습니다.</p>':''}${e.roll?`<details><summary>판정 내역</summary>${this.roll(e.roll)}${e.roll.dialogue?'<p>'+E(e.roll.dialogue)+'</p>':''}${e.roll.before!==undefined?`<br>체력 ${e.roll.before} → ${e.roll.after}`:''}</details>`:''}${e.newspaper?`<button data-do="newspaper" data-id="${e.newspaper}">신문 펼치기</button>`:''}${e.photo?`<button data-do="photo" data-id="${e.photo}">찍은 사진 보기</button>`:''}${e.kind==='death'?`<button data-do="will" data-id="${e.who}">유언 읽기</button>`:''}</div></article>`;
+ return `<article class="line ${e.kind==='ending'?'ending-entry':E(e.kind)} ${!complete?'is-typing':''}" data-story-id="${e.i}"><small>${E(e.time+where)}</small><p>${(()=>{const tg=e.tag||({trial:'재판',notice:'알림',check:'결과',death:'사망',ending:'결말',environment:'상황',combat:'싸움'})[e.kind];return tg?`<b class="tag">[${E(tg)}]</b>`:'';})()}<span class="typed-text" data-type-id="${e.i}">${this.richText(text,this.storyText(e))}</span></p><span class="typing-caption" ${complete?'hidden':''}></span><div class="after-story" ${complete?'':'hidden'}>${this.observationResult(e)}${e.noteGuide?'<p class="note-guide">방금 본 장면이 내 단서에 남았습니다. 재판을 신청할 때 근거로 고를 수 있습니다.</p>':''}${e.roll?`<details><summary>판정 내역</summary>${this.roll(e.roll)}${e.roll.dialogue?'<p>'+E(e.roll.dialogue)+'</p>':''}${e.roll.before!==undefined?`<br>체력 ${e.roll.before} → ${e.roll.after}`:''}</details>`:''}${e.newspaper?`<button data-do="newspaper" data-id="${e.newspaper}">신문 펼치기</button>`:''}${e.photo?`<button data-do="photo" data-id="${e.photo}">찍은 사진 보기</button>`:''}${e.kind==='death'?`<button data-do="will" data-id="${e.who}">유언 읽기</button>`:''}</div></article>`;
  }
  acknowledgeStory(){if(this.watchAll)return;const v=this.now?.view;if(!v||v.readingStep!=='text'||v.ai.pending)return;const entries=v.feed.filter(e=>!['speech','environment'].includes(e.kind));if(entries.some(e=>{const t=this.typing.get(e.i);return t&&t.n<t.chars.length;}))return;const last=entries.at(-1)?.i||0,token=this.textRoom+':'+last;if(this.ackedStory===token)return;this.ackedStory=token;this.engine.room.act({type:'text-shown',last}).then(r=>{if(r?.ok===false)this.ackedStory=null;}).catch(()=>{this.ackedStory=null;});}
  advanceText(){if(this.composing)return;if(!this.now?.view||document.hidden||performance.now()<(this.nextStoryAt||0))return;const active=[...this.typing].find(([,t])=>t.n<t.chars.length);if(!active)return;const [id,t]=active,now=performance.now();if(this.feedTab==='story'&&!this.root.querySelector(`[data-type-id="${id}"]`)&&this.now.view.feed.find(e=>e.i===id)?.kind!=='speech'){const box=this.el('story-scroll');if(box)this.updateStory();return;}if(now<t.next)return;const ch=t.chars[t.n++];t.next=now+(/[.!?。]/.test(ch)?160:/[,，]/.test(ch)?75:25);const span=this.root.querySelector(`[data-type-id="${id}"]`);if(span&&this.feedTab==='story'){const box=this.el('story-scroll'),follow=box&&this.storyStick!==false;span.innerHTML=this.richText(t.chars.slice(0,t.n).join(''),t.chars.join(''));if(this.typingSound&&/[^\s.,!?]/.test(ch))this.sound.typeClick();if(follow)box.scrollTop=box.scrollHeight;}
@@ -529,10 +573,7 @@ class UI extends WebEngine.Component{
  isStarting(){return !!this.startingAt&&performance.now()-this.startingAt<15000;}
  async click(e){if(e.isTrusted&&this.replayedAt&&performance.now()-this.replayedAt<400)return;if(this.termTip&&!e.target.closest?.('.term-tip'))this.hideTerm();const b=e.target.closest('[data-do]');if(!b||b.disabled)return;const a=b.dataset.do,r=this.engine.room,v=this.now?.view;
  if(v&&a==='roster-toggle'){
-   const key=this.statusKey(b.dataset.type,b.dataset.id);
-   this.statusOpen=this.statusOpen===key?null:key;this.render();
-   const current=[...this.root.querySelectorAll('[data-do="roster-toggle"]')].find(el=>el.dataset.type===b.dataset.type&&el.dataset.id===b.dataset.id);
-   current?.focus({preventScroll:true});return;
+   this.toggleRosterStatus(b);return;
  }
  if(v&&(a==='record-earlier'||a==='record-later')){this.changePeriod(v,a==='record-earlier'?-1:1);return;}
  if(this.replay){

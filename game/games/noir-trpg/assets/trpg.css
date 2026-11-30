@@ -480,6 +480,10 @@ nav button{min-height:40px;font-size:12px}
 #noir .people .person[aria-expanded],.self-status-toggle{cursor:pointer}
 #noir .people .person[aria-expanded]::after,.self-status-toggle::after{content:"";width:7px;height:7px;flex:none;border:solid #b6a98e;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 3px 0 auto}
 #noir .people .person[aria-expanded=true]::after,.self-status-toggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:4px}
+.roster-reveal{display:flow-root;overflow:hidden}
+.observed-body dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 10px;margin:4px 0}
+.observed-body dt{color:#bfb5a6}.observed-body dd{margin:0;color:#f4eadb;font-variant-numeric:tabular-nums}
+.after-story .observed-body{margin:6px 0 10px;padding-left:12px;border-left:2px solid #8e7955}
 .roster-status{padding:8px 10px 10px 17px;margin:0 4px 2px 14px;border-left:2px solid #70614b;color:#e2dccf;line-height:1.6;font-size:13px}
 .roster-status p{margin:3px 0 8px}.roster-status p:last-child{margin-bottom:0}
 .roster-status strong{display:block;color:#d9bc88;font-weight:600}
