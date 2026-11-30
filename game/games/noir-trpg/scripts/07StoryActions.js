@@ -38,8 +38,66 @@ function merchantResolve(s,p,a,rng){const m=mer(s);
   if(r.success){m.jobDone[p.id]=true;mraise(s,p);}else{const w=peopleHere(s,p);for(const o of w){D.emit(s,[o.id],C().pp(p.name,'이','가')+' '+j.seen+' 모습이 보입니다.');C().learn(s,o.id,C().pp(p.name,'이','가')+' '+j.seen+' 모습을 보았다.',p.id,'직접 목격','observed');}}return true;}
  return false;}
 
+function clinicWitnesses(s,event,actor,patient,direct){
+ const cast=s.scenario?.continuation?.npcs;
+ if(!cast||actor===patient||actor.location!=='clinic'||patient?.location!=='clinic')return;
+ const C0=C();
+ for(const n of Object.values(cast)){
+  if(n.hp<=0||n.inside||n.id==='merchant'||!C0.visible(s,n,actor)||!C0.visible(s,n,patient))continue;
+  const witnesses=event.clinicWitnesses??={};
+  if(witnesses[n.id])continue;
+  witnesses[n.id]={actor:C0.idFor(s,n,actor),name:C0.nameFor(s,n,actor),patient:C0.nameFor(s,n,patient),patientId:C0.idFor(s,n,patient),direct};
+ }
+}
+D.clinicCare=function(s,actor,patient,kind){
+ if(actor===patient||actor.location!=='clinic'||patient.location!=='clinic'||!s.scenario?.continuation)return;
+ const e=C().recordEvent(s,'clinicCare',actor.id,patient.id,'진료소에서 다른 사람의 상처를 돌봄','clinic');
+ e.care=kind; e.clinicEpoch=s.epoch;
+ clinicWitnesses(s,e,actor,patient,true);
+};
+D.clinicAftermath=function(s){
+ for(const e of s.events.filter(e=>e.clinicEpoch===s.epoch)){
+  const actor=C().find(s,e.actor),patient=C().find(s,e.target);
+  if(actor?.hp>0&&patient)clinicWitnesses(s,e,actor,patient,false);
+ }
+};
+function clinicStatement(s,e,n,detail){
+ const w=e.clinicWitnesses[n.id],who=w.name,patient=w.patient;
+ const helpingMafia=(n.id==='doyle'?n.cowed:n.recruited)&&C().find(s,e.actor)?.team==='mafia';
+ if(detail&&w.direct&&e.type==='attack'&&helpingMafia)return '그 사람이 공격하는 모습은 보지 못했습니다.';
+ if(!detail)return '진료소에서 '+patient+' 곁에 '+C().pp(who,'이','가')+' 있었습니다.';
+ if(!w.direct)return '제가 봤을 때는 두 사람이 이미 거기 있었습니다. 그 전에 무슨 일이 있었는지는 못 봤습니다.';
+ if(e.type==='attack')return C().pp(who,'이','가')+' '+C().pp(patient,'을','를')+' 공격하는 걸 직접 봤습니다.';
+ const what={bandage:'상처를 눌러 지혈하려고 했습니다.',heal:'상처에 치료제를 썼습니다.',revive:'곁에서 응급 처치를 했습니다.'}[e.care];
+ const previous=s.events.slice(0,s.events.indexOf(e)).some(old=>old.type==='attack'&&old.clinicWounded&&old.target===e.target&&old.clinicWitnesses?.[n.id]?.direct&&old.clinicWitnesses[n.id].patientId===w.patientId&&old.clinicEpoch===e.clinicEpoch);
+ return (previous?'제가 먼저 본 건 '+patient+' 씨가 다친 장면입니다. 그 뒤에 ':'')+C().pp(who,'이','가')+' '+patient+' 씨 '+what;
+}
+function sayClinicStatement(s,p,n,e,detail){
+ const text=clinicStatement(s,e,n,detail),source=n.name+'의 말';
+ const note=C().learn(s,p.id,e.time+' · '+source+' — '+text,e.clinicWitnesses[n.id].actor,source,'claim',e.id);
+ note.origin='clinic:'+e.id+':'+n.id+':'+(detail?'detail':'first');
+ D.emit(s,[p.id],text,{tag:n.name,actionRecord:true});
+}
+D.askClinicWitness=function(s,p,n){
+ if(!n)return false;
+ const e=s.events.findLast(e=>e.clinicWitnesses?.[n.id]&&!p.known.some(k=>k.origin==='clinic:'+e.id+':'+n.id+':first'));
+ if(!e)return false;
+ sayClinicStatement(s,p,n,e,false);
+ return true;
+};
+function clinicQuestions(s,p,add){
+ for(const n of Object.values(z(s).npcs)){
+  if(n.hp<=0||n.location!==p.location||n.inside)continue;
+  for(const e of s.events.filter(e=>e.clinicWitnesses?.[n.id])){
+   const key='clinic:'+e.id+':'+n.id+':';
+   if(!p.known.some(k=>k.origin===key+'first')||p.known.some(k=>k.origin===key+'detail'))continue;
+   add('clinicDetail',n.name+'에게 '+e.time+' '+e.clinicWitnesses[n.id].name+'의 행동을 직접 봤는지 묻기',{npc:n.id,clinicEvent:e.id,hint:'누구와 함께 있었는지 들었습니다. 그 사람이 한 행동도 직접 봤는지 물어봅니다.'});
+  }
+ }
+}
 function acts(s,p,slot){if(!z(s)||p.hp<=0||s.turn===2&&p.team==='town'||slot==='big'&&p.jailEpoch===s.epoch)return [];const out=[],add=(verb,label,fields={})=>out.push({type:'scene',sceneKey:'story-action',verb,label,...fields});
  if(slot==='small'){
+  if(s.turn!==2)clinicQuestions(s,p,add);
   if(p.location==='chapel'&&z(s).signals.some(e=>e.kind==='candles'))add('inspectSignal','촛대 배치를 살핀다');
   if(p.location==='home'){if(!p.houseId||p.houseId===p.id)/* 2026-11-25: 남의 집 안에서는 "내 집"을 살피지 않음 */add('searchHouse','내 집에 남은 물건을 살핀다',{house:p.id});for(const e of z(s).executions)if(e.day<s.day)add('searchHouse',C().find(s,e.target).name+'의 빈집을 살핀다',{house:e.target});if(p.items.lockpick>0&&s.turn!==2)for(const t of s.players.filter(t=>t.id!==p.id&&!t.masked&&(t.hp<=0||t.location!=='home')&&!z(s).executions.some(e=>e.target===t.id&&e.day<s.day)&&p.picked?.[t.id]!==s.epoch))add('pickHouse',t.name+'의 빈집 자물쇠를 딴다',{house:t.id,hint:'은신 판정입니다. 성공하면 그 집 안을 살핍니다. 못 하면 집에 있던 이웃이 당신을 볼 수 있고, 자물쇠에 긁힌 자국이 남습니다.'});}
   for(const n of Object.values(z(s).npcs).filter(n=>n.hp>0&&n.bleeding&&n.location===p.location&&s.turn!==2&&(p.items.bandage>0||p.location==='clinic')))add('bandageNpc',n.name+' 지혈',{npc:n.id});
@@ -74,7 +132,7 @@ function acts(s,p,slot){if(!z(s)||p.hp<=0||s.turn===2&&p.team==='town'||slot==='
  }
  return out;
 }
-function validAction(s,p,a,slot){return acts(s,p,slot).some(b=>b.verb===a.verb&&b.item===a.item&&b.target===a.target&&b.npc===a.npc&&b.artifact===a.artifact&&b.house===a.house&&b.weapon===a.weapon&&b.raid===a.raid)?null:whyNot(s,p,a);}
+function validAction(s,p,a,slot){return acts(s,p,slot).some(b=>b.verb===a.verb&&b.item===a.item&&b.target===a.target&&b.npc===a.npc&&b.artifact===a.artifact&&b.house===a.house&&b.weapon===a.weapon&&b.raid===a.raid&&b.clinicEvent===a.clinicEvent)?null:whyNot(s,p,a);}
 /* 고를 때는 됐지만 같은 때에 먼저 일어난 일로 할 수 없게 된 경우, 보이는 까닭을 말한다(2026-11-16) */function whyNot(s,p,a){const pp=C().pp;
  /* 2026-11-21: 같은 때 다른 사람이 먼저 겁준 경우 */if(a.verb==='threatNpc'){const n=D.npc(s,a.npc);if(n&&n.pressedDay===s.day)return '오늘은 먼저 누군가 '+n.name+'에게 손을 쓴 뒤였습니다.';}
  /* 2026-11-21 */if(a.verb==='persuadeDoyle'&&D.npc(s,'doyle')?.magazineShown?.[p.id])return '도일이 이미 화약고 안을 보여 주었습니다.';
@@ -88,8 +146,9 @@ function validAction(s,p,a,slot){return acts(s,p,slot).some(b=>b.verb===a.verb&&
 const politeArt=t=>String(t).replace(/있다([.:])/g,'있습니다$1').replace(/없다\./g,'없습니다.').replace(/않다\./g,'않습니다.').replace(/([았었였했쳤졌갔왔봤])다\./g,'$1습니다.').replace(/보인다\./g,'보입니다.').replace(/자리다\./g,'자리입니다.').replace(/재다\./g,'재입니다.');/* 2026-11-21 */
 function revealArtifact(s,p,a){if(!a)return;const t=['trace','mark','ash'].includes(a.kind)?politeArt(a.text):a.kind==='gun'?(a.reese?'손잡이에 리스의 이니셜이 새겨진 권총입니다. 탄환 ':'남겨진 권총입니다. 탄환 ')+a.ammo+'발이 남아 있습니다.':a.text;D.emit(s,[p.id],t,{actionRecord:true});D.observed(s,p,t,null,a.kind==='note'||a.kind==='extra'?'claim':'evidence','artifact:'+a.id);(a.seen??=[]).push(p.id);}
 function searches(s,p,house){if(p.location!=='home')return;const bombs=q(s).bombs.filter(b=>b.where==='home:'+house),as=z(s).artifacts.filter(a=>a.where==='home:'+house&&!a.destroyed&&!a.taken);const r='집 살피기 → '+(bombs.length?'폭약 '+bombs.length+'개'+(as.length?', ':''):'')+(as.length?'남겨진 물건 있음.':bombs.length?'.':'새 물건 없음.');D.emit(s,[p.id],r,{actionRecord:true});D.observed(s,p,r,house,'evidence','house:'+house+':'+s.epoch);for(const a of as){a.seen??=[];if(!a.seen.includes(p.id))a.seen.push(p.id);revealArtifact(s,p,a);}if(bombs.length&&house===p.id)p.storyKnown.push('planted:'+s.epoch);}
-function resolveAction(s,p,a,rng){const err=validAction(s,p,a,['inspectSignal','searchHouse','inspectArtifact','buyItem','introduceMerchant','merchantJob','pickHouse','bandageNpc','askNpc'].includes(a.verb)?'small':'big');if(err)return err;const x=q(s),st=z(s),n=a.npc&&D.npc(s,a.npc),t=a.target&&C().find(s,a.target),art=a.artifact&&st.artifacts.find(x=>x.id===a.artifact);st.actions.push({type:a.verb,who:p.id,target:a.target||a.npc,epoch:s.epoch,day:s.day,turn:s.turn,place:p.location});
- if(a.verb==='askNpc'){root.NoirScenarios.askNpc?.(s,p,a.npc);return null;}
+function resolveAction(s,p,a,rng){const err=validAction(s,p,a,['inspectSignal','searchHouse','inspectArtifact','buyItem','introduceMerchant','merchantJob','pickHouse','bandageNpc','askNpc','clinicDetail'].includes(a.verb)?'small':'big');if(err)return err;const x=q(s),st=z(s),n=a.npc&&D.npc(s,a.npc),t=a.target&&C().find(s,a.target),art=a.artifact&&st.artifacts.find(x=>x.id===a.artifact);st.actions.push({type:a.verb,who:p.id,target:a.target||a.npc,epoch:s.epoch,day:s.day,turn:s.turn,place:p.location});
+ if(a.verb==='askNpc'){if(!D.askClinicWitness(s,p,n))root.NoirScenarios.askNpc?.(s,p,a.npc);return null;}
+ if(a.verb==='clinicDetail'){sayClinicStatement(s,p,n,s.events.find(e=>e.id===a.clinicEvent),true);return null;}
  if(a.verb==='searchHouse'){searches(s,p,a.house);return null;}
  if(merchantResolve(s,p,a,rng))return null;
  if(a.verb==='inspectArtifact'){revealArtifact(s,p,art);return null;}
@@ -212,6 +271,10 @@ D.rememberWitnesses=function(s,event,actor,act,recipient){
  if(!npcs)return;
  event.courtAct=act;
  event.recipient=recipient?.id;
+ if(act==='attack'&&event.location==='clinic'){
+  event.clinicEpoch=s.epoch;
+  clinicWitnesses(s,event,actor,C().find(s,event.target),true);
+ }
  event.courtWitnesses=Object.values(npcs).filter(n=>n.hp>0&&n.id!=='merchant'&&
   (n.id===recipient?.id||(actor.location!=='home'&&C().visible(s,n,actor)))
  ).map(n=>({id:n.id,seenAs:C().idFor(s,n,actor)}));
@@ -220,6 +283,15 @@ D.testifyAtTrial=function(s,c){
  const npcs=s.scenario?.continuation?.npcs;
  if(!npcs)return;
  const cited=new Set((c.evidence||[]).filter(k=>k.about===c.target&&k.event).map(k=>k.event));
+ for(const e of s.events.filter(e=>cited.has(e.id)&&e.clinicWitnesses)){
+  for(const [id,w] of Object.entries(e.clinicWitnesses)){
+   const n=npcs[id],origin='court:'+e.id+':'+id;
+   if(!n||n.hp<=0||w.actor!==c.target||c.evidence.some(k=>k.origin===origin))continue;
+   const text=e.time+' · 진료소 — '+clinicStatement(s,e,n,true);
+   c.evidence.push({id:'k'+(++s.serial),origin,about:c.target,event:e.id,source:n.name+'의 법정 증언',kind:'claim',time:C().label(s),text});
+   C().emit(s,C().alive(s).map(o=>o.id),'speech',text,{name:n.name+' · NPC',npc:true,authored:true});
+  }
+ }
  for(const e of s.events.filter(e=>cited.has(e.id)&&e.courtWitnesses)){
   const recipient=npcs[e.recipient];
   for(const witness of e.courtWitnesses){
