@@ -1,6 +1,6 @@
 # AI 공통 작업 규칙
 사용자 승인: 2026-12-01(고침). 고칠 때는 사용자 승인을 받는다.
-판: v43. 지난 판(v01~v42)은 `docs/versions/AI_RULES/`에 그대로 있다.
+판: v44. 지난 판(v01~v43)은 `docs/versions/AI_RULES/`에 그대로 있다.
 
 사용자가 적용 대상으로 지정한 저장소에 같은 내용으로 둔다. 프로젝트 고유의 목표·확정 기준·실행 명령은 `PROJECT.md`에 둔다.
 우선순위: 사용자의 최신 명시 지시 → 이 문서 → `PROJECT.md` → 그 밖의 문서. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L5)
@@ -16,7 +16,7 @@
    - 이름 있는 대상을 만들 때는 그 원본에 없는 것을 따로 적어 묻는다.
    - 한 줄로 끝나는 문구 수정·명확한 버그는 생략할 수 있다.
 2. **화면 승인** — 화면이 있는 결과물은 구현 전에 정적 시안 2~3개를 보여주고 고르게 한다. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L18) · [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L112)
-3. **작은 단위로 만들고 보여주기** — 한 번에 사용자가 직접 보거나 해 볼 수 있는 결과 하나만 만든다. 보여주고 판정을 받은 뒤 다음으로 간다. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L19)
+3. **작은 단위로 만들고 보여주기** — 한 번에 사용자가 직접 보거나 해 볼 수 있는 결과 하나만 만든다. 중간 결과를 보여준다. 사용자가 다음 단계를 고르기로 했으면 답을 기다린다. 반복 진행을 맡았으면 다음 단계를 직접 시작해 정해진 종료 조건까지 이어간다. [중간 보고 뒤 연구가 멈춘 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/main/docs/AI_RULE_CASES.md#haiku-repeat) [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L19)
    - 한 주기가 대략 1시간을 넘기면 그때까지의 결과를 보여준다.
    - 이전 판으로 되돌릴 방법을 항상 남긴다.
 4. **적용은 승인 후** — 사용자가 쓰는 앱·서버 반영은 승인 뒤에 하고, 전후를 비교해 보여준다. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L22) · [승인 범위를 좁힌 판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v07.md#L23)
@@ -51,11 +51,13 @@
 
 ## 4. 증거와 보고
 - 답이 떠오르면 사용자의 원래 질문과 대조한다. 지금 본 근거로 답할 수 있는 부분과 더 확인해야 할 부분을 가린다. 판단을 바꿀 수 있는 조건이나 다른 결과가 자료에 남아 있으면 그 부분까지 살핀 뒤 답한다. 그래도 알 수 없는 점은 그대로 밝힌다.
+- 사용자가 정한 범위까지 읽은 자료를 근거로 쓴다. 다른 자료로도 확인할 수 없으면 무엇을 알 수 없는지 밝힌다. 맡은 일에서 계속할 수 있는 부분은 이어간다. [원문을 일부만 읽고 진행한 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/main/docs/AI_RULE_CASES.md#haiku-repeat)
 - 기계적으로 확인 가능한 규칙은 자동 테스트로 고정한다. 테스트 결과는 판정이 아니라 증거다. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L31) · [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L29)
 - 증거는 다시 실행할 수 있는 명령과 실제 출력으로 남긴다. 수치는 잰 것만 말한다. 결과마다 설명 옆에 공유할 수 있는 원본을 보여 주거나 바로 열 수 있게 연결한다. 사적인 내용이 들어간 대화는 아래 기준에 따라 만든 공유본을 연결한다. 요약·발췌·번역에는 그 사실을 표시한다. [결과와 원문을 바로 열고 싶다는 질문](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/89b213618862b99a40a3bef38c9f3b65eae460f9/docs/AI_RULE_CASES.md#readability) [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L368)
 - 대화를 기록할 때는 사용자가 어느 AI와 이야기했는지 밝힌다. 다른 대화에서 옮긴 말은 처음 말한 사람과 전달한 사람을 구분한다. 작업 과정과 결과에는 실제로 수행한 AI를 적는다. 같은 모델이 여럿이면 당시 역할이나 대화 이름으로 구분하고, 확인할 수 없는 상대는 ‘확인 못 함’으로 적는다. [누가 쓴 평가였는지 밝힌 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/453d20e1606e2f5ddf40b1ac18c4b2db5cbe9e0a/docs/AI_RULE_CASES.md#shared-dialogue)
 - 사용자의 개인정보와 개인사는 사용자가 정한 별도 기록에서만 다룬다. 공유본에서 사적인 배경이 필요하면 작업에 필요한 사정만 일반적인 말로 바꾸고 **공유용 재서술**로 표시한다. 질문·관찰·의견·지시 중 어떤 말이었는지와 그 의도·조건을 보존한다.
   - 주변 단서를 조합해 개인을 알아보거나 원래 사연을 찾아갈 수 있는 세부 정보와 링크도 덜어 낸다. 그 부분을 빼면 뜻이 달라지는 대목은 **개인 사정 생략**으로 표시한다.
+- 반복 실행 전에 당사자가 당시 볼 수 있었던 내용과 실험에 넣은 내용을 대조한다. 역할이나 시점에 따라 보이는 내용이 달라지면 그 차이가 드러나는 사례를 확인한다. [공개 대화에 비공개 밤 대화가 섞인 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/main/docs/AI_RULE_CASES.md#haiku-repeat)
 - 파일 시험과 실제 앱·화면에서 확인한 결과를 구분한다. 사용자 경험을 보고할 때는 해당 동작에서 사용자와 시험자가 본 정보나 조작 방법이 달랐다면 그 차이를 적는다. 읽고 안 것과 실행해서 본 것, 직접 본 것·짐작·남이 전한 것을 구분해 말한다. 확인하지 않은 쪽은 "확인 못 함"으로 쓴다. [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L363) · [시험으로 본 결과와 다음 실제 경기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/89b213618862b99a40a3bef38c9f3b65eae460f9/docs/AI_RULE_CASES.md#playtest) · [설치본과 플레이 기록 · 봉인본](https://github.com/tjdgns3728-cloud/workbench/blob/e7f8d77/archive/cx_black_ridge_conversation_2026-11-23.tar.gz.age)
 - 실험·측정은 예상과 "이렇게 나오면 틀린 것"을 먼저 보인 뒤 한다. 기준·시험은 미리 정한 그대로 쓰고, 답이 안 나오면 "답 못 함"으로 쓴다. [개정 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L48)
 - 보고는 네 칸으로, 짧게 쓴다: `한 일 / 실행한 명령과 실제 결과 / 확인하지 못한 것 / 결정이 필요한 것` [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L35) · [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L388)
