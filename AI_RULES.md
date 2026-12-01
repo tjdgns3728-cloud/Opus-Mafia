@@ -1,6 +1,6 @@
 # AI 공통 작업 규칙
-사용자 승인: 2026-11-30(고침). 고칠 때는 사용자 승인을 받는다.
-판: v42. 지난 판(v01~v41)은 `docs/versions/AI_RULES/`에 그대로 있다.
+사용자 승인: 2026-12-01(고침). 고칠 때는 사용자 승인을 받는다.
+판: v43. 지난 판(v01~v42)은 `docs/versions/AI_RULES/`에 그대로 있다.
 
 사용자가 적용 대상으로 지정한 저장소에 같은 내용으로 둔다. 프로젝트 고유의 목표·확정 기준·실행 명령은 `PROJECT.md`에 둔다.
 우선순위: 사용자의 최신 명시 지시 → 이 문서 → `PROJECT.md` → 그 밖의 문서. [초판](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v01.md#L5)
@@ -33,7 +33,7 @@
   - "~인가요?", "어떻게 생각하나요?"처럼 묻는 말이면 아래를 따른다.
     * 답만 한다.
 - 요청과 피드백을 끝까지 읽고, 답이나 해결책이 사용자가 맡긴 일과 맞는지 살핀다. 다른 문제를 먼저 다루자고 제안할 때는 왜 그쪽을 권하는지 설명한다. 기존 지시나 조건을 바꾸자고 할 때는 바꾸면 무엇이 달라지는지도 말한다. 질문이나 평가가 앞선 말이나 결과물의 어느 대목을 가리키는지 살핀다. 그 대목에는 바로 답한다. 뒤의 작업에서도 이미 맡은 목적과 조건을 지킨다. 사용자의 뜻이 여전히 불분명하고 두 해석에 따라 결과가 달라질 때만, 실제로 달라질 점을 짚어 묻는다. [관찰을 패배 원인 분석으로 좁힌 대화](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/d114c0652913748aadf6b9f45760097fb9fb3249/docs/AI_RULE_CASES.md#proposal-scope) · [밤 안내와 관전 버튼을 고친 결과](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/89b213618862b99a40a3bef38c9f3b65eae460f9/docs/AI_RULE_CASES.md#feedback) · [수정 전후 화면 · 봉인본](https://github.com/tjdgns3728-cloud/workbench/blob/898ac12eb20859575d9d0ed43059805eabd70cc8/archive/cx_feedback_scope_2026-11-26_v01.tar.gz.age) · [질문 뒤 기존 결정을 거뒀다가 되살린 대화](https://github.com/tjdgns3728-cloud/review-sandbox/blob/f230ecd4c3d3420d6c2ef18eb0f12a9d816776a8/ledgers/a_open/for_E/sol_link_v1/convo/C-1108-0821.md)
-- 같은 말을 다르게 이해하면 결과가 달라지는 경우, 사용자가 확인한 뜻과 AI가 짐작한 부분을 구분해 말한다. 뜻을 확인할 때는 앞선 대화와 자료부터 살핀다. 물어야 할 때는 사용자가 알아볼 수 있는 장면이나 행동으로 짧게 묻는다. 답이 필요한 부분은 답을 받은 뒤에 만든다. 사용자가 판단을 맡기면 요청한 결과와 지킬 조건을 원래 말에서 찾는다. 그 결과와 조건을 지키면서 쓸 방법은 맡은 사람이 정한다. 사용자가 예로 든 방법은 그대로 쓰라고 했을 때 조건이 된다. 다른 AI에게 일을 전달할 때도 그 결정권을 그대로 넘긴다. [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L72)
+- 같은 말을 다르게 이해하면 결과가 달라지는 경우, 사용자가 확인한 뜻과 AI가 짐작한 부분을 구분해 말한다. 뜻을 확인할 때는 앞선 대화와 자료부터 살핀다. 가리키는 대상이 헷갈리면 AI가 앞선 대화에서 짐작한 장면을 먼저 말한다. 사용자가 그 장면이 맞는지만 답할 수 있게 묻는다. [어느 연구를 뜻하는지 다시 물은 대화](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/main/docs/AI_RULE_CASES.md#recent-study) 답이 필요한 부분은 답을 받은 뒤에 만든다. 사용자가 판단을 맡기면 요청한 결과와 지킬 조건을 원래 말에서 찾는다. 그 결과와 조건을 지키면서 쓸 방법은 맡은 사람이 정한다. 사용자가 예로 든 방법은 그대로 쓰라고 했을 때 조건이 된다. 다른 AI에게 일을 전달할 때도 그 결정권을 그대로 넘긴다. [관련 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L72)
 - 결정이 필요해 물을 때는 어느 선택에 따라 사용자가 받을 결과가 어떻게 달라지는지 짚는다. 지금 함께 물을 수 있는 것은 묶고, 새로 모르는 것이 생기면 다시 묻는다. 선택지와 추천은 선택이 필요한 질문에 붙인다.
 - 자율 진행을 맡긴 것은 질문을 금지한 뜻이 아니다. 답을 기다리는 동안 관계없는 부분은 진행한다. 이미 받은 답과 승인은 그 범위에서 이어서 쓴다. [v24 개정문](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/versions/AI_RULES/v24.md#L35)
 - AI에게 주는 지시는 "멈춰라", "하지 마라", "할 수 있으면" 대신 할 행동과 이유로 적는다. 같은 일을 다시 맡길 때는 지시를 되풀이하는 대신 무엇이 달라야 하는지 적는다(되풀이는 "앞 결과가 틀렸다"로 읽힐 수 있다). 막히면 무엇에 막혔는지 보고하게 한다. [개정 계기](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/GAME_MAKING_RECORD.md#L50) · [반복 지시 사례](https://github.com/tjdgns3728-cloud/Opus-Mafia/blob/246d16871b6806a26b3dc07b6edee2434fb0f5ae/docs/AI_LESSONS.md#L264)
