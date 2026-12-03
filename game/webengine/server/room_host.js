@@ -122,7 +122,8 @@ function createHost({WebEngine, rules, data = () => null, log = () => {}, opts =
         try {
           replay ??= require("./watch_replays").openReplay(O.replayRoot, code, R.round, rules.replay.ignoreFields);
           const phase = R.phase ? {name: R.phase.name, left: left()} : null;
-          replay.capture(rules.watch(R.api), R.status, R.result, phase);
+          const snapshot = typeof rules.replay.view === 'function' ? rules.replay.view(R.api) : rules.watch(R.api);
+          replay.capture(snapshot, R.status, R.result, phase);
           done = R.status === "over";
         } catch (e) { log("관전 기록 저장 오류 — " + e.message); }
       });
