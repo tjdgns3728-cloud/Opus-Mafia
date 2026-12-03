@@ -56,8 +56,8 @@ const action = S.choices(s,mafia,'big').find(a => a.npc === 'doyle' && a.verb ==
 assert.ok(action);
 const before = sheriff.known.length, farBefore = away.known.length;
 S.resolve(s,mafia,action,()=>0.11);
-const witnessed = sheriff.known.slice(before).find(k => k.kind === 'observed' && k.text.includes('마피아 전용 행동'));
-assert.ok(witnessed && witnessed.text.includes(mafia.name) && witnessed.text.includes('도일을'));
+const witnessed = sheriff.known.slice(before).find(k => k.kind === 'observed' && k.text.includes('이야기를 나눴습니다'));
+assert.ok(witnessed && witnessed.text.includes(mafia.name) && witnessed.text.includes('도일과'));
 assert.doesNotMatch(witnessed.text, /수락|성공|거절/);
 assert.ok(!away.known.slice(farBefore).some(k => k.text === witnessed.text));
 // 예전 수첩과 다른 사람이 같은 말로 전한 주장도 따로 처리된다.

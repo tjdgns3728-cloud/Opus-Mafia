@@ -18,8 +18,8 @@ const notes=(s,p)=>p.known.map(k=>k.text).join('\n');
 {let fails=0,failBoots=0,match=0,matchOk=0;for(let i=0;i<40;i++){const s=fresh(),[a,b,c]=s.players;a.items.knife=1;s.plans={[a.id]:{type:'attack',target:b.id,weapon:'knife',flee:'stay'}};for(const p of s.players)if(!s.plans[p.id])s.plans[p.id]={type:'wait'};C.announceClashes(s);s.stage='plan';C.resolveBig(s,rng);
  const e=s.events.find(e=>e.type==='attack'&&e.actor===a.id);if(!e)continue;c.known.push({id:'k'+i,text:'흔적',source:'현장 흔적 조사',kind:'evidence',event:e.id,time:e.time});s.turn=1;c.used={big:false,small:false};c.location=a.location;a.hidden=false;
  const before=c.known.length;C.smallAct(s,c.id,{type:'investigate',target:a.id},rng);const got=c.known.slice(before).map(k=>k.text).join(' ');const roll=s.feed.filter(f=>f.to.includes(c.id)&&f.roll?.label==='인물 조사').at(-1)?.roll;
- if(roll&&!roll.success){fails++;if(/장화/.test(got))failBoots++;}if(/장화 자국과 크기가 맞음/.test(got)){match++;if(roll?.success)matchOk++;}}
- ok(fails>0&&failBoots===fails,'인물 조사 실패 '+fails+'번 모두 장화 크기를 수첩에 남김');ok(match>0&&matchOk>0,'범인을 조사하면 성공·실패 모두 수첩의 장화 자국과 "크기가 맞음"이 남음('+match+'번, 그중 성공 '+matchOk+'번)');}
+ if(roll&&!roll.success){fails++;if(/장화/.test(got))failBoots++;}if(/에서 잰 자국: (큼|중간|작음) · 눈앞의 장화: \1/.test(got)){match++;if(roll?.success)matchOk++;}}
+ ok(fails>0&&failBoots===fails,'인물 조사 실패 '+fails+'번 모두 장화 크기를 수첩에 남김');ok(match>0&&matchOk>0,'범인을 조사하면 성공·실패 모두 현장에서 잰 크기와 직접 본 크기가 나란히 남음('+match+'번, 그중 성공 '+matchOk+'번)');}
 // 3. 주변 보기: 앞 때 이곳에 있던 사람(아무도 없었으면 그것도)
 {const s=fresh(),[a,b,c]=s.players;s.plans={};for(const p of s.players)s.plans[p.id]={type:'wait'};b.location='chapel';C.announceClashes(s);s.stage='plan';C.resolveBig(s,rng);C.nextTurn(s);s.stage='plan';s.turn=1;
  a.used={big:false,small:false};C.smallAct(s,a.id,{type:'observe'},rng);ok(/에 있었다/.test(notes(s,a))&&a.known.some(k=>k.about===c.id&&/광부 술집에 있었다/.test(k.text)),'주변 보기: 앞 때 이곳(광부 술집)에 있던 사람이 수첩에 남음');

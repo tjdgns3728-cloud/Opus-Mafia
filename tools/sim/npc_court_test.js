@@ -24,7 +24,7 @@ function hearing({masked=false,attach=true,order=false}={}){
  const action=S.choices(s,boss,'big').find(a=>order?a.verb==='orderDoyle':a.verb==='recruitNpc'&&a.npc==='nurse');
  assert(action);S.resolve(s,boss,action,()=>0);
  assert.equal(s.cases.length,0);
- const fact=citizen.known.find(k=>k.event&&k.kind==='observed'&&k.text.includes(order?'대부 전용 행동':'마피아 전용 행동'));
+ const fact=citizen.known.find(k=>k.event&&k.kind==='observed'&&k.text.includes('이야기를 나눴습니다'));
  assert(fact);
  if(masked){assert.notEqual(fact.about,boss.id);assert(!fact.text.includes(boss.name));}
  else assert.equal(fact.about,boss.id);
@@ -41,8 +41,8 @@ function hearing({masked=false,attach=true,order=false}={}){
  assert(s.trial.evidence.some(e=>e.id===fact.id&&e.kind==='observed'));
  const falseClaim=testimonies.find(e=>e.source==='술집 주인의 법정 증언');
  const honest=testimonies.find(e=>e.source==='간호사의 법정 증언');
- assert.equal(falseClaim.kind,'claim');assert(falseClaim.text.includes('하지 않았습니다'));
- assert(honest.text.includes(order?'거짓 고발하라고':'제게 마피아 편에 서 달라고'));
+ assert.equal(falseClaim.kind,'claim');assert(falseClaim.text.includes('보지 못했습니다'));
+ assert(honest.text.includes(order?'무슨 말인지는 못 들었습니다':'제게 마피아 편에 서 달라고'));
  assert(!testimonies.some(e=>e.source.includes(n.mayor.name)));
  assert(!Object.keys(s.trial.votes).length);
  assert.deepEqual(c.evidence,s.trial.evidence);

@@ -95,13 +95,42 @@ function clinicQuestions(s,p,add){
   }
  }
 }
+// A witness sees the meeting. Its subject belongs to the participants.
+function recordMeeting(s, actor, resident, subject) {
+ const event=D.localAct(s,actor,C().pp(actor.name,'이','가')+' '+C().pp(resident.name,'와','과')+' 이야기를 나눴습니다.');
+ event.meetingSubject=subject;
+ D.rememberWitnesses(s,event,actor,subject,resident);
+ return event;
+}
+function meetingStatement(s,event,resident) {
+ const subject=event.meetingSubject;
+ const allied=resident.id==='doyle'?resident.cowed:resident.recruited;
+ if(allied&&(subject==='recruit'||subject==='order'))return '마을 사정을 물었어요. 제가 아는 만큼 답했습니다.';
+ return {ask:'마을 사정을 물었어요. 제가 아는 만큼 답했습니다.',
+  guard:'제 곁을 지켜 주겠다고 했어요.',
+  magazine:'화약고 안을 같이 확인하자고 했어요.',
+  recruit:'제게 마피아 편에 서 달라고 했어요.',
+  order:'다음에 찾아오는 사람을 거짓으로 고발하라고 했어요.'}[subject];
+}
+function meetingQuestions(s,p,add) {
+ const known=new Map(p.known.filter(k=>k.kind==='observed'&&k.event).map(k=>[k.event,k]));
+ for(const e of s.events) {
+  const note=known.get(e.id);
+  if(!note||!e.meetingSubject||p.directorKnown?.includes('asked-meeting:'+e.id))continue;
+  const resident=D.npc(s,e.recipient);
+  if(!resident||resident.hp<=0||resident.inside||resident.location!==p.location)continue;
+  if(p.location==='home'&&p.houseId&&p.houseId!=='npc:'+resident.id)continue;
+  add('askMeeting',resident.name+'에게 묻기 · '+e.time+' / '+note.text,{
+   npc:resident.id,meeting:e.id,hint:'그때 무슨 이야기를 나눴는지 당사자에게 묻습니다. 답은 내 단서에 남습니다.'});
+ }
+}
 function acts(s,p,slot){if(!z(s)||p.hp<=0||s.turn===2&&p.team==='town'||slot==='big'&&p.jailEpoch===s.epoch)return [];const out=[],add=(verb,label,fields={})=>out.push({type:'scene',sceneKey:'story-action',verb,label,...fields});
  if(slot==='small'){
   if(s.turn!==2){
    const id={tavern:'barkeep',chapel:'bellringer'}[p.location],w=id&&D.npc(s,id);
    if(w&&w.hp>0&&!w.inside&&w.location===p.location)add('askVisitors',w.name+'에게 누가 다녀갔는지 묻기',{npc:id});
   }
-  if(s.turn!==2)clinicQuestions(s,p,add);
+  if(s.turn!==2){clinicQuestions(s,p,add);meetingQuestions(s,p,add);}
   if(p.location==='chapel'&&z(s).signals.some(e=>e.kind==='candles'))add('inspectSignal','촛대 배치를 살핀다');
   if(p.location==='home'){if(!p.houseId||p.houseId===p.id)/* 2026-11-25: 남의 집 안에서는 "내 집"을 살피지 않음 */add('searchHouse','내 집에 남은 물건을 살핀다',{house:p.id});for(const e of z(s).executions)if(e.day<s.day)add('searchHouse',C().find(s,e.target).name+'의 빈집을 살핀다',{house:e.target});if(p.items.lockpick>0&&s.turn!==2)for(const t of s.players.filter(t=>t.id!==p.id&&!t.masked&&(t.hp<=0||t.location!=='home')&&!z(s).executions.some(e=>e.target===t.id&&e.day<s.day)&&p.picked?.[t.id]!==s.epoch))add('pickHouse',t.name+'의 빈집 자물쇠를 딴다',{house:t.id,hint:'은신 판정입니다. 성공하면 그 집 안을 살핍니다. 못 하면 집에 있던 이웃이 당신을 볼 수 있고, 자물쇠에 긁힌 자국이 남습니다.'});}
   for(const n of Object.values(z(s).npcs).filter(n=>n.hp>0&&n.bleeding&&n.location===p.location&&s.turn!==2&&(p.items.bandage>0||p.location==='clinic')))add('bandageNpc',n.name+' 지혈',{npc:n.id});
@@ -131,12 +160,12 @@ function acts(s,p,slot){if(!z(s)||p.hp<=0||s.turn===2&&p.team==='town'||slot==='
   if(here&&s.turn!==2){if(n.hp<10&&p.items.medicine&&(p.role==='doctor'||p.location==='clinic'))add('healNpc',n.name+' 치료',{npc:n.id});/* 2026-11-18: 누구나(직업이 드러나지 않게). 퇴역군인은 6까지 막는다 */add('guardNpc',n.name+' 곁에서 지키기',{npc:n.id,hint:C().pp(n.name,'을','를')+' 따라다니며 지킵니다. 같은 곳에서 누가 '+C().pp(n.name,'을','를')+' 공격하면 피해를 4까지(퇴역군인은 6까지) 막아 줍니다.'+(n.id==='doyle'?' 도일을 끌어들이기도 어려워집니다.':'')});if(n.hp<10&&n.location!=='clinic')add('escortNpc',C().pp(n.name,'을','를')+' 진료소로 부축',{npc:n.id});}
   if(here&&s.turn!==2&&n.id==='doyle'&&n.cowed&&p.role==='godfather'&&!(n.accuseOrder?.day>=s.day))add('orderDoyle','도일에게 거짓 고발 지시',{npc:n.id,hint:'다음 날 낮에 대부 외에 도일을 처음 찾아오는 사람을 도일이 영입 시도자로 지목합니다. 모두가 도일의 말을 듣습니다. 방문자가 없으면 명령은 끝납니다.'});
   if(here&&s.turn!==2&&n.id==='doyle'&&n.hp>0&&!n.magazineShown?.[p.id]&&n.persuadeTried?.[p.id]!==s.day)add('persuadeDoyle','도일을 설득해 화약고 열어 보기',{npc:n.id,hint:'설득 판정입니다. 성공하면 도일이 열쇠를 쥔 채로 화약고를 함께 열어 안을 보여 줍니다. 열쇠는 넘겨주지 않습니다. 실패하면 오늘은 다시 청할 수 없습니다. 같은 자리의 사람은 당신이 도일과 이야기하는 모습을 봅니다.'});
-  if(p.team==='mafia'&&here&&s.turn!==2&&n.id!=='merchant'&&!(n.id==='doyle'?n.cowed:n.recruited)/* 2026-11-25: 도일도 끌어들이기 대상(넘어오면 노조를 넘김) */){const why=C().pp(n.name,'을','를')+' 마피아 편으로 끌어들입니다(판정). '+(RECRUIT[n.id]?.gain||'')+' 이야기가 그 사람을 흔들어 놓았을수록, 겁을 먹었을수록 넘어오기 쉽습니다. '+(p.role==='godfather'?'거절당해도 그 사람은 대부를 고발하지 않습니다. ':'거절당하면 그 사람이 당신을 고발할 수 있습니다. ')+'얼굴을 가리고 권하면 누군지 모르지만 낯선 사람의 말이라 덜 믿습니다. 끌어들이기에 두 번 성공할 때마다, 죽은 같은 편이 있으면 마을 밖에서 얼굴을 가린 조직원을 부릅니다. 같은 자리에서 당신을 본 사람은 마피아만 할 수 있는 영입 시도를 목격합니다. 영입 결과는 그 사람에게 보이지 않습니다. 현장의 NPC가 마피아 편이면 재판에서 그 일을 부인할 수 있습니다.'+(n.protected?' 지금은 곁에서 지키는 사람이 있어 어렵습니다.':'');add('recruitNpc',n.name+' 끌어들이기',{npc:n.id,hint:why});/* 돈을 쥐여 주는 끌어들이기는 뺌(2026-11-19 사용자: 마피아는 협박하고 받아내는 쪽이지 돈 주고 협상하지 않는다) */}
+  if(p.team==='mafia'&&here&&s.turn!==2&&n.id!=='merchant'&&!(n.id==='doyle'?n.cowed:n.recruited)/* 2026-11-25: 도일도 끌어들이기 대상(넘어오면 노조를 넘김) */){const why=C().pp(n.name,'을','를')+' 마피아 편으로 끌어들입니다(판정). '+(RECRUIT[n.id]?.gain||'')+' 이야기가 그 사람을 흔들어 놓았을수록, 겁을 먹었을수록 넘어오기 쉽습니다. '+(p.role==='godfather'?'거절당해도 그 사람은 대부를 고발하지 않습니다. ':'거절당하면 그 사람이 당신을 고발할 수 있습니다. ')+'얼굴을 가리고 권하면 누군지 모르지만 낯선 사람의 말이라 덜 믿습니다. 끌어들이기에 두 번 성공할 때마다, 죽은 같은 편이 있으면 마을 밖에서 얼굴을 가린 조직원을 부릅니다. 같은 자리에서는 두 사람이 만난 모습이 보입니다. 목격자는 나중에 상대에게 대화 내용을 물을 수 있습니다. 현장의 NPC가 마피아 편이면 재판에서 그 일을 부인할 수 있습니다.'+(n.protected?' 지금은 곁에서 지키는 사람이 있어 어렵습니다.':'');add('recruitNpc',n.name+' 끌어들이기',{npc:n.id,hint:why});/* 돈을 쥐여 주는 끌어들이기는 뺌(2026-11-19 사용자: 마피아는 협박하고 받아내는 쪽이지 돈 주고 협상하지 않는다) */}
   /* 2026-11-25: 도일·해먼드에게만 보내던 협박 쪽지는 위의 "협박하기"(밤에 집에 있는 NPC)로 합침 */
  }
  return out;
 }
-function validAction(s,p,a,slot){return acts(s,p,slot).some(b=>b.verb===a.verb&&b.item===a.item&&b.target===a.target&&b.npc===a.npc&&b.artifact===a.artifact&&b.house===a.house&&b.weapon===a.weapon&&b.raid===a.raid&&b.clinicEvent===a.clinicEvent)?null:whyNot(s,p,a);}
+function validAction(s,p,a,slot){return acts(s,p,slot).some(b=>b.verb===a.verb&&b.item===a.item&&b.target===a.target&&b.npc===a.npc&&b.artifact===a.artifact&&b.house===a.house&&b.weapon===a.weapon&&b.raid===a.raid&&b.clinicEvent===a.clinicEvent&&b.meeting===a.meeting)?null:whyNot(s,p,a);}
 /* 고를 때는 됐지만 같은 때에 먼저 일어난 일로 할 수 없게 된 경우, 보이는 까닭을 말한다(2026-11-16) */function whyNot(s,p,a){const pp=C().pp;
  /* 2026-11-21: 같은 때 다른 사람이 먼저 겁준 경우 */if(a.verb==='threatNpc'){const n=D.npc(s,a.npc);if(n&&n.pressedDay===s.day)return '오늘은 먼저 누군가 '+n.name+'에게 손을 쓴 뒤였습니다.';}
  /* 2026-11-21 */if(a.verb==='persuadeDoyle'&&D.npc(s,'doyle')?.magazineShown?.[p.id])return '도일이 이미 화약고 안을 보여 주었습니다.';
@@ -152,21 +181,30 @@ function revealArtifact(s,p,a){if(!a)return;const t=['trace','mark','ash'].inclu
 function searches(s,p,house){if(p.location!=='home')return;const bombs=q(s).bombs.filter(b=>b.where==='home:'+house),as=z(s).artifacts.filter(a=>a.where==='home:'+house&&!a.destroyed&&!a.taken);const r='집 살피기 → '+(bombs.length?'폭약 '+bombs.length+'개'+(as.length?', ':''):'')+(as.length?'남겨진 물건 있음.':bombs.length?'.':'새 물건 없음.');D.emit(s,[p.id],r,{actionRecord:true});D.observed(s,p,r,house,'evidence','house:'+house+':'+s.epoch);for(const a of as){a.seen??=[];if(!a.seen.includes(p.id))a.seen.push(p.id);revealArtifact(s,p,a);}if(bombs.length&&house===p.id)p.storyKnown.push('planted:'+s.epoch);}
 function resolveAction(s,p,a,rng){
  const prior=a.npc&&D.npc(s,a.npc),sameTime=s.plans?.[p.id]===a&&prior?.recruitedEpoch===s.epoch;
- let err=validAction(s,p,a,['inspectSignal','searchHouse','inspectArtifact','buyItem','introduceMerchant','merchantJob','pickHouse','bandageNpc','askNpc','askVisitors','clinicDetail'].includes(a.verb)?'small':'big');
+ let err=validAction(s,p,a,['inspectSignal','searchHouse','inspectArtifact','buyItem','introduceMerchant','merchantJob','pickHouse','bandageNpc','askNpc','askVisitors','clinicDetail','askMeeting'].includes(a.verb)?'small':'big');
  /* 앞선 영입만 잠시 되돌려, 같은 때 선택을 막은 이유가 그것 하나인지 확인한다. */
  if(err&&sameTime&&['recruitNpc','threatNpc'].includes(a.verb)){
   const recruited=prior.recruited,cowed=prior.cowed;prior.recruited=false;prior.cowed=false;
   try{err=validAction(s,p,a,'big');}finally{prior.recruited=recruited;prior.cowed=cowed;}
   if(!err&&a.verb==='recruitNpc'){
    z(s).actions.push({type:a.verb,who:p.id,target:a.npc,epoch:s.epoch,day:s.day,turn:s.turn,place:p.location});
-   const meeting=D.localAct(s,p,C().pp(p.name,'이','가')+' '+C().pp(prior.name,'을','를')+' 마피아 편으로 끌어들이려 했습니다. (마피아 전용 행동)');
-   D.rememberWitnesses(s,meeting,p,'recruit',prior);
+   recordMeeting(s,p,prior,'recruit');
    D.emit(s,[p.id],C().pp(prior.name,'이','가')+' 같은 때 동료의 영입으로 이미 마피아 편이 되었습니다. 당신도 함께 끌어들이려 했습니다.',{actionRecord:true});return null;
   }
  }
  if(err)return err;const x=q(s),st=z(s),n=a.npc&&D.npc(s,a.npc),t=a.target&&C().find(s,a.target),art=a.artifact&&st.artifacts.find(x=>x.id===a.artifact);st.actions.push({type:a.verb,who:p.id,target:a.target||a.npc,epoch:s.epoch,day:s.day,turn:s.turn,place:p.location});
  if(a.verb==='askVisitors')return S.talk(s,p,'npc:'+n.id+':who',true);
- if(a.verb==='askNpc'){if(!D.askClinicWitness(s,p,n))root.NoirScenarios.askNpc?.(s,p,a.npc);return null;}
+ if(a.verb==='askMeeting'){
+  const e=s.events.find(entry=>entry.id===a.meeting),note=p.known.find(k=>k.event===e.id&&k.kind==='observed');
+  const quote=meetingStatement(s,e,n);
+  const statement=e.time+' · '+note.text+' '+n.name+'의 말 — “'+quote+'”';
+  const answer=C().learn(s,p.id,statement,note.about,n.name+'의 증언','claim',e.id);
+  answer.origin='meeting:'+e.id+':'+n.id;
+  (p.directorKnown??=[]).push('asked-meeting:'+e.id);
+  D.emit(s,[p.id],n.name+' — “'+quote+'”',{actionRecord:true});
+  return null;
+ }
+ if(a.verb==='askNpc'){if(n)recordMeeting(s,p,n,'ask');if(!D.askClinicWitness(s,p,n))root.NoirScenarios.askNpc?.(s,p,a.npc);return null;}
  if(a.verb==='clinicDetail'){sayClinicStatement(s,p,n,s.events.find(e=>e.id===a.clinicEvent),true);return null;}
  if(a.verb==='searchHouse'){searches(s,p,a.house);return null;}
  if(merchantResolve(s,p,a,rng))return null;
@@ -196,7 +234,7 @@ function resolveAction(s,p,a,rng){
  if(a.verb==='bandageNpc'){const clinic=p.location==='clinic',kit=clinic||p.items.bandage>0;if(!clinic&&kit)p.items.bandage--;const r=C().check(p,'medical',rng,{label:n.name+' 지혈',dc:s.cfg.medicalDifficulty,edge:kit?1:-1,terms:p.location==='clinic'?[{label:'진료소 처치대',value:2}]:[]});if(r.success){n.bleeding=false;C().treatMarks(n);}D.localAct(s,p,C().pp(p.name,'이','가')+' '+n.name+'의 상처를 압박합니다. '+(r.success?'출혈이 멎습니다.':'피가 계속 배어 나옵니다.'));C().emit(s,[p.id],'check','지혈은 체력을 회복하지 않습니다.',{roll:r,authored:true});}
  if(a.verb==='escortNpc'&&n.escortEpoch===s.epoch&&n.escort&&n.escort!==p.id){/* 2026-11-21: 같은 때 이미 다른 사람이 부축 중 */p.storyTravel='clinic';D.localAct(s,p,p.name+'도 '+C().pp(n.name,'을','를')+' 함께 부축해 진료소로 향합니다.');}
  else if(a.verb==='escortNpc'){n.escort=p.id;n.escortEpoch=s.epoch;p.storyTravel='clinic';D.localAct(s,p,C().pp(p.name,'이','가')+' '+C().pp(n.name,'을','를')+' 부축해 진료소로 향합니다.');}
- /* 도일 설득(2026-11-16 사용자 결정): 열쇠는 넘기지 않고 화약고를 함께 열어 보여 준다 */if(a.verb==='persuadeDoyle'){(n.persuadeTried??={})[p.id]=s.day;const r=C().check(p,'persuade',rng,{label:'도일 설득',dc:12,terms:n.threatened&&!n.disclosed?[{label:'협박을 받아 사람을 쉽게 믿지 못함',value:-2}]:[]});D.localAct(s,p,C().pp(p.name,'이','가')+' 도일에게 다가가 화약고 이야기를 꺼냅니다.');if(r.success){(n.magazineShown??={})[p.id]=s.day;const shelf='도일이 자기 열쇠로 화약고를 열었다. 폭약 '+x.bombs.length+'개 자리가 비었고 자물쇠에 긁힌 자국은 없다.';
+ /* 도일 설득(2026-11-16 사용자 결정): 열쇠는 넘기지 않고 화약고를 함께 열어 보여 준다 */if(a.verb==='persuadeDoyle'){(n.persuadeTried??={})[p.id]=s.day;const r=C().check(p,'persuade',rng,{label:'도일 설득',dc:12,terms:n.threatened&&!n.disclosed?[{label:'협박을 받아 사람을 쉽게 믿지 못함',value:-2}]:[]});recordMeeting(s,p,n,'magazine');if(r.success){(n.magazineShown??={})[p.id]=s.day;const shelf='도일이 자기 열쇠로 화약고를 열었다. 폭약 '+x.bombs.length+'개 자리가 비었고 자물쇠에 긁힌 자국은 없다.';
  C().emit(s,[p.id],'check',shelf+(x.secured?' 없어진 폭약은 이미 회관에 맡겼다.':''),{roll:r});
  C().learn(s,p.id,shelf,null,'도일과 함께 본 화약고','observed');}else C().emit(s,[p.id],'check','"말로는 안 되겠소. 오늘은 그만 돌아가시오." 도일이 열쇠 꾸러미를 더 단단히 쥡니다.',{roll:r});return null;}
  if(a.verb==='recruitNpc'){/* 2026-11-19 사용자 "난이도를 고정시키고 이야기가 어떻게 진행되냐에 따라 난이도를 바꾸라고 했어요": 판정은 늘 한 번(주사위 1~10, 설득은 더하지 않음 — 사용자 "대부 설득 보정을 없애면"), 성공하면 넘어온다. "아무것도 안했을 때 확률은 10%정도": 난이도는 10(주사위 10을 내야 함, 마피아 누구나 같음), 지위가 높은 해먼드는 12. 이야기가 마피아를 따를 수밖에 없게 흘렀으면(흔들린 까닭) +4로 보이게, 쌓인 행동 협박과 공포(겁)는 보이지 않게 난이도를 낮춘다(압박 그대로, 공포는 절반). 변장·거절·지키는 사람은 보이는 보정. 거절하면 그 사람이 반응한다(S.npcReact) */
@@ -205,16 +243,15 @@ function resolveAction(s,p,a,rng){
   const r=C().check(p,null,rng,{label:n.name+' 끌어들이기',dc:(n.id==='mayor'||n.id==='doyle'?12:10)/* 2026-11-25: 도일은 해먼드처럼 이기는 조건에 세는 인물이라 해먼드 값을 빌림(임시값) */-press-Math.floor(fear/2),terms}),win=!!r?.success;
   /* 흔들린 까닭: 행동 협박 → 이야기 → 겁. 그에 따라 마피아의 말과 NPC의 대답이 다르다(2026-11-19 사용자) */const how=press>0?'pressure':shaken?'shaken':fear>=5?'fear':null,LN=how&&R.lines?.[how];
   C().metric(s,'recruit',p,{how,npc:n.id,open,shaken:!!shaken,pressure:press,fear,masked,outcome:win?'joined':open?'refused':'refusedNotOpen'});
-  if(win){n.recruitedEpoch=s.epoch;if(n.id==='doyle'){n.cowed=true;x.mineClosed=false;}/* 2026-11-25: 도일이 넘어오면 노조를 넘김(예전 도일 협박 성공과 같음) */else{n.recruited=true;n.recruitedBy=p.id;n.recruitedDay=s.day;}st.recruitWins=(st.recruitWins||0)+1;/* 끌어들인 흔적은 판마다 다르다(2026-11-16): 후보 셋 가운데 하나가 남거나, 30%는 아무것도 남지 않는다 */{const pool=TRACES[n.id]||[];if(pool.length&&rng()>=0.3){const tr=pool[Math.floor(rng()*pool.length)];D.artifact(s,{kind:'trace',title:tr[0],where:tr[2],text:tr[1]});}}/* 2026-11-19 사용자: 간호사를 끌어들여도 붕대는 늘지 않는다(마피아가 물건으로 값을 치르지 않는다) */}const meeting=D.localAct(s,p,C().pp(p.name,'이','가')+' '+C().pp(n.name,'을','를')+' 마피아 편으로 끌어들이려 했습니다. (마피아 전용 행동)');
-  D.rememberWitnesses(s,meeting,p,'recruit',n);
+  if(win){n.recruitedEpoch=s.epoch;if(n.id==='doyle'){n.cowed=true;x.mineClosed=false;}/* 2026-11-25: 도일이 넘어오면 노조를 넘김(예전 도일 협박 성공과 같음) */else{n.recruited=true;n.recruitedBy=p.id;n.recruitedDay=s.day;}st.recruitWins=(st.recruitWins||0)+1;/* 끌어들인 흔적은 판마다 다르다(2026-11-16): 후보 셋 가운데 하나가 남거나, 30%는 아무것도 남지 않는다 */{const pool=TRACES[n.id]||[];if(pool.length&&rng()>=0.3){const tr=pool[Math.floor(rng()*pool.length)];D.artifact(s,{kind:'trace',title:tr[0],where:tr[2],text:tr[1]});}}/* 2026-11-19 사용자: 간호사를 끌어들여도 붕대는 늘지 않는다(마피아가 물건으로 값을 치르지 않는다) */}recordMeeting(s,p,n,'recruit');
   const said=(text)=>C().emit(s,[p.id],r?'check':'story',text,{...(r?{roll:r}:{}),authored:true,actionRecord:true});
   const reply=win?LN?.yes:R.no;
   if(r&&reply)r.dialogue=[LN?.say,reply].filter(Boolean).join('\n');
   if(win)said(C().pp(n.name,'이','가')+' 마피아 편이 됐습니다. '+(R.done||''));
   else{n.refusals=(n.refusals||0)+1;said(C().pp(n.name,'이','가')+' 영입을 거절했습니다.');S.npcReact(s,p,n,rng,'얼굴을 가린 사람이 나더러 마피아 편에 서라고 했소',C().pp(p.name,'이','가')+' '+n.name+'에게 마피아 편에 서라고 권했다가 거절당했다. '+C().pp(n.name,'이','가')+' 직접 들었다.','recruit');}
   if(win){for(const o of C().alive(s).filter(o=>o.team==='mafia'&&o.id!==p.id))D.emit(s,[o.id],C().pp(n.name,'이','가')+' 우리 편이 되었습니다. '+(R.done||''));/* 두 번 성공할 때마다 새 조직원을 부를 수 있다 */if(st.recruitWins%2===0){const dead=freeSeats(s).length;D.emit(s,C().alive(s).filter(o=>o.team==='mafia').map(o=>o.id),'끌어들이기에 '+st.recruitWins+'번 성공했습니다. '+(dead?'오늘 밤 마을 밖에서 얼굴을 가린 조직원이 본거지로 옵니다.':'같은 편이 쓰러지면 그날 밤 마을 밖에서 얼굴을 가린 조직원을 부릅니다.'));}}}
- if(a.verb==='orderDoyle'){n.accuseOrder={day:s.day+1};const order=D.localAct(s,p,C().pp(p.name,'이','가')+' 도일에게 다음 방문자를 거짓 고발하라고 지시했습니다. (대부 전용 행동)');D.rememberWitnesses(s,order,p,'order',n);D.emit(s,[p.id],'도일에게 지시했습니다. 다음 낮에 도일을 처음 찾아오는 사람을 거짓 고발합니다.',{actionRecord:true});}
- if(a.verb==='guardNpc'){n.escort=p.id;n.protected=true;if(n.id==='merchant'){const m=mer(s);if(m&&!m.guarded[p.id]){m.guarded[p.id]=true;mraise(s,p);}}D.localAct(s,p,C().pp(p.name,'이','가')+' '+n.name+' 곁을 지킴.');}
+ if(a.verb==='orderDoyle'){n.accuseOrder={day:s.day+1};recordMeeting(s,p,n,'order');D.emit(s,[p.id],'도일에게 지시했습니다. 다음 낮에 도일을 처음 찾아오는 사람을 거짓 고발합니다.',{actionRecord:true});}
+ if(a.verb==='guardNpc'){n.escort=p.id;n.protected=true;if(n.id==='merchant'){const m=mer(s);if(m&&!m.guarded[p.id]){m.guarded[p.id]=true;mraise(s,p);}}recordMeeting(s,p,n,'guard');D.emit(s,[p.id],n.name+' 곁을 지킵니다.',{actionRecord:true});}
  /* 2026-11-25 협박하기: 쌓인 압박(해먼드·도일은 1, 나머지는 3)과 공포(+2)는 보이지 않고 끌어들이기를 쉽게 만든다(값은 예전 겁주기 그대로). 일터에서는 예전 겁주기의 일, 그 사람 앞에서는 직접 위협, 밤에 집에는 이름 없는 협박장 */
  if(a.verb==='threatNpc'){const P=PRESSURE[n.id],pp=C().pp,mode=threatMode(s,p,n,a.raid);n.pressedDay=s.day;n.pressure=(n.pressure||0)+(n.id==='mayor'||n.id==='doyle'?1:3);n.fear=(n.fear||0)+2;if(n.id==='doyle')n.threatened=true;
   const sees=mode!=='note'&&n.hp>0&&n.location===p.location&&(s.turn!==2||p.location!=='home'||p.houseId==='npc:'+n.id);C().metric(s,'pressure',p,{npc:n.id,seen:sees,masked:!!p.faceCover,fear:S.fearOf(s,n),mode});
@@ -323,6 +360,7 @@ D.testifyAtTrial=function(s,c){
    const cover=sided&&C().find(s,e.actor)?.team==='mafia';
    let statement;
    if(e.courtAct==='attack')statement=defendant.name+(cover?' 씨가 사람을 공격하는 일은 없었습니다. 그 자리에 있었습니다.':' 씨가 사람을 공격하는 걸 봤습니다.');
+   else if(e.meetingSubject)statement=npc.id===e.recipient?meetingStatement(s,e,npc):cover?'제가 그 자리에 있었는데 두 사람이 만나는 모습은 보지 못했습니다.':defendant.name+' 씨와 '+recipient.name+' 씨가 이야기하는 모습은 봤습니다. 무슨 말인지는 못 들었습니다.';
    else if(cover)statement='그때 제가 거기 있었어요. '+defendant.name+' 씨는 그런 말을 하지 않았습니다.';
    else if(e.courtAct==='order')statement=defendant.name+' 씨가 도일에게 다음 방문자를 거짓 고발하라고 했습니다.';
    else statement=defendant.name+' 씨가 '+(npc.id===recipient.id?'제게':recipient.name+'에게')+' 마피아 편에 서 달라고 했습니다.';

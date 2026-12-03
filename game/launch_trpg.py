@@ -11,15 +11,16 @@ import urllib.request
 import webbrowser
 
 ROOT = pathlib.Path(__file__).resolve().parent
-PORT = 8868
+PORT = 19345
 URL = f'http://127.0.0.1:{PORT}/'
 # 게임 폴더 → (이름, AI와 하는 문, 사람끼리 하는 문). 2026-11-26: 8인 채팅 마피아를 더함(사용자 "네, 새로 만들기")
-GAMES = {'noir-trpg': ('밤의 증언 · 블랙 리지', 8868, 8869), 'chat-mafia': ('8인 채팅 마피아', 8870, 8871)}
+GAMES = {'noir-trpg': ('밤의 증언 · 블랙 리지', 19345, 19346), 'chat-mafia': ('8인 채팅 마피아', 8870, 8871)}
 
 def probe():
     try:
         with urllib.request.urlopen(URL + 'api/files', timeout=1) as response:
-            return json.load(response).get('project')
+            info = json.load(response)
+            return info.get('project'), info.get('meta', {}).get('version')
     except Exception:
         return None
 
@@ -56,10 +57,12 @@ def main():
         if auth.returncode or 'Logged in using ChatGPT' not in auth.stdout + auth.stderr:
             raise SystemExit('ChatGPT 구독 로그인이 필요합니다. 터미널에서 codex login을 실행해 주세요.')
         print('AI 연결: ' + json.loads((ROOT / 'webengine' / 'ai.json').read_text(encoding='utf-8-sig'))['roles']['실행'], flush=True)
+    version = json.loads((ROOT / 'games' / args.game / 'project.json').read_text(encoding='utf-8-sig')).get('version')
+    expected = (args.game, version)
     existing = probe()
     if existing:
-        if existing != args.game:
-            raise SystemExit(f'{PORT}번에서 다른 게임이 실행 중입니다. 다른 프로그램을 종료하지 않고 멈춥니다.')
+        if existing != expected:
+            raise SystemExit(f'{PORT}번에서 다른 판이 실행 중입니다. 다른 프로그램을 종료하지 않고 멈춥니다.')
         print(f'이미 실행 중인 {TITLE}을(를) 엽니다. AI 모드와 사람끼리 모드는 서로 다른 주소를 사용합니다.')
         if not args.no_browser:
             webbrowser.open(URL)
@@ -72,7 +75,7 @@ def main():
         for _ in range(50):
             if child.poll() is not None:
                 raise SystemExit('서버 실행이 멈췄습니다. 위 오류를 확인하세요.')
-            if probe() == args.game:
+            if probe() == expected:
                 break
             time.sleep(.2)
         else:

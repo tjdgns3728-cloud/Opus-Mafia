@@ -39,7 +39,7 @@ assert.equal(claims(s).length,1);S.doyleVisitor(s,other);assert.equal(claims(s).
 const real=game(),r=real.players.find(o=>o.team==='mafia'&&o.role!=='godfather'),citizen=real.players.find(o=>o.id===target.id);
 [r.name,citizen.name]=[citizen.name,r.name];doyle(real).location=r.location='hall';
 const actualRecruit=S.choices(real,r,'big').find(a=>a.verb==='recruitNpc'&&a.npc==='doyle');assert(actualRecruit);
-S.resolve(real,r,actualRecruit,()=>0);assert(!doyle(real).cowed);assert(real.players.some(o=>o.known.some(k=>k.kind==='observed'&&k.text.includes('마피아 전용 행동'))));
+S.resolve(real,r,actualRecruit,()=>0);assert(!doyle(real).cowed);assert(real.players.some(o=>o.known.some(k=>k.kind==='observed'&&k.text.includes('이야기를 나눴습니다'))));
 const publicPart=e=>({text:e.text,name:e.name,kind:e.kind,to:e.to});assert.deepEqual(publicPart(claims(real)[0]),publicPart(claims(s)[0]));assert.equal(real.cases.length,0);
 assert.equal(target.known.find(k=>k.source==='도일의 말').kind,'claim');
 console.log('도일 공개 발언 일치:',claims(s)[0].text,'· 받는 사람',claims(s)[0].to.length,'· 자동 재판',s.cases.length);

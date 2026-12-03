@@ -47,9 +47,9 @@ function action(state, player, verb) {
   assert.match(second, /함께.*끌어들|함께.*영입/, '두 번째 사람도 같은 영입에 참여한 결과를 받음');
   assert.doesNotMatch(second, /현재 장소·소지품·대상 상태에서 실행할 수 없습니다/);
   const seen = state.feed.filter(entry => entry.to.includes(witness.id)).map(entry => entry.text).join('\n');
-  assert.ok(seen.includes(mafia[1].name + '이 종지기를 마피아 편으로 끌어들이려 했습니다') ||
-    seen.includes(mafia[1].name + '가 종지기를 마피아 편으로 끌어들이려 했습니다'), '목격자가 두 번째 시도도 봄');
-  assert.ok(witness.known.some(note => note.text.includes(mafia[1].name) && note.text.includes('마피아 전용 행동')), '목격자의 단서에도 두 번째 시도 기록');
+  assert.ok(seen.includes(mafia[1].name + '이 종지기와 이야기를 나눴습니다') ||
+    seen.includes(mafia[1].name + '가 종지기와 이야기를 나눴습니다'), '목격자가 두 번째 시도도 봄');
+  assert.ok(witness.known.some(note => note.text.includes(mafia[1].name) && note.text.includes('이야기를 나눴습니다')), '목격자의 단서에도 두 번째 시도 기록');
   const history = state.scenario.continuation.actions.filter(entry => entry.type === 'recruitNpc' && entry.target === target.id);
   assert.deepEqual(history.map(entry => entry.who), mafia.map(player => player.id), '두 사람의 행동이 각각 이력에 남음');
   assert.equal(state.scenario.continuation.recruitWins, 1, '한 번의 영입 성공으로 셈');
