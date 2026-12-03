@@ -84,7 +84,7 @@
     const address = (code, seat) => {
       if (typeof location === "undefined" || typeof history === "undefined") return;
       const q = new URLSearchParams(location.search);
-      if (code) { q.set("room", code); q.set("seat", seat); } else { q.delete("room"); q.delete("seat"); }
+      if (code) { q.set("room", code); q.set("seat", seat); } else { q.delete("room"); q.delete("seat"); q.delete("watch"); }
       history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
     };
 
@@ -165,7 +165,10 @@
       // The address says ?room=&seat= and this browser still holds that seat's key: come back to the same seat.
       async resume() {
         const code = String(P.room || "").toUpperCase(), seat = String(P.seat || "");
-        if (!code || !seat) return {ok: false, error: ""};
+        if (!code || !seat) {
+          if (typeof P.watch === "string" && /^[A-Z0-9]{4}$/i.test(P.watch)) return this.join(P.watch, "관전 " + tab.slice(0, 6), {watch: true});
+          return {ok: false, error: ""};
+        }
         const key = store.getItem(slot(code, seat));
         if (!key) { address("", ""); return {ok: false, code: "no_key_here", error: "이 브라우저에는 그 자리의 열쇠가 없습니다. 방 이름으로 들어오세요.", room: code}; }
         Object.assign(me, {code, seat});

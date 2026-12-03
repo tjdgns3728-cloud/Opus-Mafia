@@ -1,0 +1,14 @@
+{
+  "name": "블랙 리지 · 마지막 증언",
+  "version": "2026.12.03",
+  "start": "main",
+  "settings": {
+    "width": 1440,
+    "height": 900,
+    "fit": "scale",
+    "background": "#141414",
+    "ai_limits": {
+      "한판": null
+    }
+  }
+}

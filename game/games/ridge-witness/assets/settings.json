@@ -1,0 +1,19 @@
+{
+  "days": 7,
+  "hardSeconds": 5400,
+  "smallSeconds": 35,
+  "planSeconds": 60,
+  "readSeconds": 20,
+  "reactionSeconds": 15,
+  "trialSeconds": 180,
+  "voteSeconds": 120,
+  "medicalDifficulty": 11,
+  "heal": 3,
+  "criticalHP": 2,
+  "bleedLoss": 1,
+  "townMoney": 3,
+  "mafiaMoney": 5,
+  "bandagePrice": 1,
+  "gatheringSeconds": 60,
+  "repickSeconds": 20
+}
