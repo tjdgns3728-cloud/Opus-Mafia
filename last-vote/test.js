@@ -19,6 +19,13 @@ function getToNight(s){E.say(s,'wait');s.claims=[];E.nominate(s);while(s.phase==
  const secret=s.players.find(p=>p.role==='detective').private;
  assert.ok(secret.length);assert.ok(!s.log.some(x=>x.type==='private'&&x.text.includes('조사 결과')));
 }
+// 시민 편으로 조사됐다는 공개 발언을 마피아라는 고발로 세지 않는다.
+{
+ const s=E.create('citizen',rng(19));
+ s.claims=[{day:1,who:0,target:1,kind:'investigation',mafia:false}];
+ s.phase='nomination';s.queue=[2];s.votes=[];E.botVote(s);
+ assert.equal(s.history[0].votes[0].choice,null);
+}
 // 여러 직업과 무작위 배치에서 실제 조작 순서로 끝까지 진행할 수 있다.
 for(const role of ['citizen','detective','doctor','mafia'])for(let seed=1;seed<=40;seed++){
  const s=E.create(role,rng(seed));let steps=0;

@@ -80,7 +80,7 @@
       const rec=p.private.find(x=>x.kind==='investigation' && x.mafia && person(s,x.target)?.alive);
       if(rec && p.role==='detective' && !s.claims.some(c=>c.who===p.id&&c.target===rec.target&&c.kind==='investigation')){
         add(s,`${label(s,rec.target)} 조사 결과가 마피아였어요.`,'speech',p.name);publicClaim(s,p.id,rec.target,'investigation',true);
-      }else if(p.role==='mafia' && s.rng()<0.3){
+      }else if(p.role==='mafia' && s.day>1 && s.rng()<0.3){
         const q=choose(alive(s).filter(q=>q.id!==p.id&&q.role!=='mafia'),s.rng);
         if(q){add(s,`제가 경찰인데 ${q.name} 조사 결과가 마피아였어요.`,'speech',p.name);publicClaim(s,p.id,q.id,'investigation',true);}
       }else{
